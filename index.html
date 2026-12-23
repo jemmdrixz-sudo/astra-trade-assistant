@@ -12,6 +12,7 @@ header{height:56px;display:flex;align-items:center;gap:18px;padding:0 16px;backg
 #botBtn{width:100%;background:#6c3df4;border:0;font-weight:800;padding:13px;margin-top:12px}label{font-size:12px;color:#848e9c}
 input{width:100%;margin:5px 0 12px}.stat{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:10px 0}
 .stat div{background:#151b25;padding:10px;border-radius:10px;text-align:center}
+#openInfo{font-weight:800;font-size:14px}
 @media(max-width:1000px){.grid{grid-template-columns:1fr}.panel{min-height:auto}}</style></head><body>
 <header><div class="logo">ASTRA <span>TRADE</span></div>
 <select id="pair"><option value="XBTUSD">BTC / USDT</option><option value="ETHUSD">ETH / USDT</option><option value="SOLUSD">SOL / USDT</option><option value="XRPUSD">XRP / USDT</option></select>
@@ -26,14 +27,18 @@ input{width:100%;margin:5px 0 12px}.stat{display:grid;grid-template-columns:1fr 
 <section class="panel"><h3>Paper Trade</h3><label>Amount USD</label><input id="amt" type="number" value="100">
 <label>Take Profit %</label><input id="tp" type="number" value="3"><label>Stop Loss %</label><input id="sl" type="number" value="1.5">
 <button class="buy" onclick="trade('long')">BUY</button> <button class="sell" onclick="trade('short')">SELL</button>
-<button id="botBtn" onclick="toggleBot()">🤖 BOT: OFF</button><p>Profit: <b id="profit">$0.00</b></p><p class="small" id="openInfo">No open trade</p><div id="log" class="small"></div></section></div>
+<button id="botBtn" onclick="toggleBot()">🤖 BOT: OFF</button>
+<p>Profit: <b id="profit">$0.00</b></p><p id="openInfo">No open trade</p><div id="log" class="small"></div></section></div>
 <script>
 let cur=0,candles=[],bot=false,open=null,profit=0,goods=false;const $=id=>document.getElementById(id);
 function log(m){$('log').innerHTML='<div>'+new Date().toLocaleTimeString()+' '+m+'</div>'+$('log').innerHTML}
+function money(v){return (v>=0?'+$':'-$')+Math.abs(v).toFixed(2)}
+function paintProfit(){$('profit').textContent=money(profit);$('profit').style.color=profit>0?'#0ecb81':profit<0?'#f6465d':'#eaecef'}
 async function load(){try{let p=$('pair').value;
 let t=await(await fetch('https://api.kraken.com/0/public/Ticker?pair='+p)).json(),d=t.result[Object.keys(t.result)[0]];
 cur=+d.c[0];let ch=(cur-+d.o)/+d.o*100;$('price').textContent='$'+cur.toLocaleString(undefined,{minimumFractionDigits:2});
-$('chg').innerHTML='24h <span class="'+(ch>=0?'green':'red')+'">'+ch.toFixed(2)+'%</span> High '+ (+d.h[1]).toLocaleString()+' Low '+(+d.l[1]).toLocaleString();
+$('price').style.color=ch>=0?'#0ecb81':'#f6465d';
+$('chg').innerHTML='24h <span class="'+(ch>=0?'green':'red')+'">'+ch.toFixed(2)+'%</span> High '+(+d.h[1]).toLocaleString()+' Low '+(+d.l[1]).toLocaleString();
 let o=await(await fetch('https://api.kraken.com/0/public/OHLC?pair='+p+'&interval=15')).json();
 let k=Object.keys(o.result).find(x=>x!='last');candles=o.result[k].slice(-90).map(c=>({o:+c[1],h:+c[2],l:+c[3],c:+c[4]}));
 draw();detect(ch);
@@ -51,8 +56,8 @@ let vol=Math.max(...a.map(v=>v.h))/Math.min(...a.map(v=>v.l))-1,trend=(a[19].c-a
 goods=cur>avg&&trend>0.2&&vol<0.04;let risky=vol>=0.04||trend<-0.5||Math.abs(ch)>8;
 $('risk').className=risky?'bad':goods?'good':'wait';
 $('risk').textContent=risky?'⛔ RISKY — AYAW TRADE':goods?'✅ GOODS — PWEDE MO TRADE':'⚠️ WAIT — WALA PAY KLARO';
-$('sTrend').textContent=' '+trend.toFixed(2)+'%';$('sVol').textContent=' '+(vol*100).toFixed(2)+'%';
-$('sSig').textContent=risky?' NO TRADE':goods?' BUY':' WAIT';
+$('sTrend').textContent=' '+trend.toFixed(2)+'%';$('sTrend').style.color=trend>=0?'#0ecb81':'#f6465d';
+$('sVol').textContent=' '+(vol*100).toFixed(2)+'%';$('sSig').textContent=risky?' NO TRADE':goods?' BUY':' WAIT';
 $('reason').textContent='Price is '+(cur>avg?'above':'below')+' average. Bot will '+(risky?'block trades.':goods?'allow trades.':'wait.');
 if(bot&&goods&&!open)trade('long')}
 async function scan(){let out=[];for(let p of['XBTUSD','ETHUSD','SOLUSD','XRPUSD']){
@@ -60,11 +65,13 @@ let t=await(await fetch('https://api.kraken.com/0/public/Ticker?pair='+p)).json(
 let ch=(+d.c[0]-+d.o)/+d.o*100;out.push('<div class="row"><span>'+p+'</span><b class="'+(ch>0?'green':'red')+'">'+ch.toFixed(2)+'%</b></div>')}
 $('scan').innerHTML=out.join('')+'<p>Bag-ong Solana token: check liquidity ug rug risk una. Walay 100% win rate.</p>'}
 function trade(s){if(open)return log('Naa pay open trade');open={s,entry:cur,amt:+$('amt').value,tp:+$('tp').value,sl:+$('sl').value};
-$('openInfo').textContent='OPEN '+s.toUpperCase()+' @ $'+cur;log('OPEN '+s+' @ '+cur)}
+$('openInfo').textContent='OPEN '+s.toUpperCase()+' @ $'+cur;$('openInfo').style.color='#eaecef';log('OPEN '+s+' @ '+cur)}
 function check(){if(!open)return;let p=(cur-open.entry)/open.entry*100*(open.s=='long'?1:-1);
-$('openInfo').textContent='OPEN '+open.s.toUpperCase()+' @ $'+open.entry+' | PnL '+p.toFixed(2)+'%';
-if(p>=open.tp||p<=-open.sl){profit+=open.amt*p/100;log('CLOSE '+(p>=open.tp?'TP':'SL')+' '+p.toFixed(2)+'%');open=null;
-$('profit').textContent='$'+profit.toFixed(2);$('openInfo').textContent='No open trade'}}
+let usd=open.amt*p/100;
+$('openInfo').textContent='OPEN '+open.s.toUpperCase()+' @ $'+open.entry+' | PnL '+(p>=0?'+':'')+p.toFixed(2)+'% ('+money(usd)+')';
+$('openInfo').style.color=p>0?'#0ecb81':p<0?'#f6465d':'#eaecef';
+if(p>=open.tp||p<=-open.sl){profit+=usd;log('CLOSE '+(p>=open.tp?'TP':'SL')+' '+p.toFixed(2)+'% '+money(usd));open=null;
+paintProfit();$('openInfo').textContent='No open trade';$('openInfo').style.color='#848e9c'}}
 function toggleBot(){bot=!bot;$('botBtn').textContent=bot?'🤖 BOT: ON — watching risk':'🤖 BOT: OFF';log('Bot '+(bot?'ON':'OFF'))}
 $('pair').onchange=load;
 async function connectWallet(){let p=window.okxwallet||window.ethereum;if(!p)return alert('Install OKX Wallet or MetaMask extension una');
@@ -73,5 +80,5 @@ $('wallet').textContent=a[0].slice(0,6)+'...'+a[0].slice(-4);
 let n={'0x1':'Ethereum','0x38':'BNB Chain','0x89':'Polygon','0xa4b1':'Arbitrum','0x2105':'Base','0xa86a':'Avalanche'};
 $('net').innerHTML='Network: <b>'+(n[id]||id)+'</b><br>Recommended: Base / Arbitrum / Solana';
 if(p.on)p.on('chainChanged',()=>location.reload())}
-load();setInterval(load,3000);
+load();setInterval(load,3000);paintProfit();
 </script></body></html>

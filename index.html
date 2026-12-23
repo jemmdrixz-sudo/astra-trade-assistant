@@ -84,7 +84,7 @@ label{font-size:13px;color:#71767b;font-weight:700}
 const $=id=>document.getElementById(id);
 const RPCS=['https://solana.drpc.org','https://api.mainnet-beta.solana.com','https://solana-rpc.publicnode.com','https://solana.api.onfinality.io/public'];
 const WSOL='So11111111111111111111111111111111111111112';
-let candidates=[],pumpCache={},holderFail={},scanBusy=false,snipeSeen={},pumpAlerted={},defenseLogAt=0,lastBuyAt=0,selectedMint='',auto=false,autoBusy=false,rugBusy=false,burner=null,burnerBal=0;
+let candidates=[],pumpCache={},holderFail={},readDone=new Set(JSON.parse(localStorage.getItem('astraReadDone')||'[]')),scanBusy=false,snipeSeen={},pumpAlerted={},defenseLogAt=0,lastBuyAt=0,selectedMint='',auto=false,autoBusy=false,rugBusy=false,burner=null,burnerBal=0;
 let positions=JSON.parse(localStorage.getItem('astraPositions')||'[]');
 let journal=JSON.parse(localStorage.getItem('astraJournal')||'[]');
 let cooldown=JSON.parse(localStorage.getItem('astraCooldown')||'{}');
@@ -251,7 +251,7 @@ if(burnerBal<per+0.003){log('Kulang burner balance');return}
 let last2=journal.slice(-2);
 if(last2.length==2&&last2.every(t=>t.pnlSol<0)&&Date.now()-defenseLogAt>300000){defenseLogAt=Date.now();log('2 sunod loss info, free trade pero strict 90+ quarter size ra')}
 let cand=candidates.filter(x=>x.sig.can&&entryPass(x)&&
-!positions.some(p=>p.mint==x.p.baseToken.address)&&!boughtEver.has(x.p.baseToken.address)&&!inCooldown(x.p.baseToken.address)&&!(holderFail[x.p.baseToken.address]>Date.now())&&journal.filter(t=>t.mint==x.p.baseToken.address&&t.solBack<t.solSpent&&Date.now()-t.time<21600000).length<2&&
+!positions.some(p=>p.mint==x.p.baseToken.address)&&!boughtEver.has(x.p.baseToken.address)&&!readDone.has(x.p.baseToken.address)&&!inCooldown(x.p.baseToken.address)&&!(holderFail[x.p.baseToken.address]>Date.now())&&journal.filter(t=>t.mint==x.p.baseToken.address&&t.solBack<t.solSpent&&Date.now()-t.time<21600000).length<2&&
 true).sort((a,b)=>(isSuper(b)-isSuper(a))||(isMicro(b)-isMicro(a))||(isSnipe(b)-isSnipe(a))||b.sc-a.sc);
 if(recovery)cand=cand.filter(x=>(x.type=='grad'&&x.sc>=55&&x.liq>=8000&&x.age<=360&&x.br>=45&&x.ch5>=-10&&x.ch5<=25)||(isSuper(x)&&x.sc>=60)||(isSnipe(x)&&x.sc>=60)||isMicro(x)||isBreakout(x));
 if(!cand.length){log(recovery?'RECOVERY walay risky 55+ candidate, scan padayon':'Walay green 75+ / naa sa cooldown timer, wait');return}
@@ -275,7 +275,8 @@ log('SNIPE CONFIRMED '+x.p.baseToken.symbol+' pump tinuod, dili fake')}
 try{let h=await holderStats(mint);log('Check '+x.p.baseToken.symbol+' top1 '+h.top1.toFixed(1)+'% top10 '+h.top10.toFixed(1)+'%');
 if(h.unknown||!h.rows.length||h.top10<=0){holderFail[mint]=Date.now()+300000;log('Skip '+x.p.baseToken.symbol+' holder RPC fail ('+(h.err||'unknown')+'), retry after 5min');continue}
 let strictLane=x.type=='grad'&&(x.liq<25000||x.age>360||(recovery&&x.liq<40000));let early=x.age<=30;let ok=early?(h.top1<40&&h.top10<75):isBreakout(x)?(h.top1<20&&h.top10<50):isMicro(x)?(h.top1<25&&h.top10<60):(isSuper(x)||isSnipe(x))?(h.top1<20&&h.top10<55):(h.top1<20&&h.top10<60);
-if(!ok){log('Skip holders risky '+x.p.baseToken.symbol);continue}
+readDone.add(mint);localStorage.setItem('astraReadDone',JSON.stringify([...readDone].slice(-500)));
+if(!ok){holderFail[mint]=Date.now()+1800000;log('Skip holders risky '+x.p.baseToken.symbol+' top1 '+h.top1.toFixed(1)+'% — READ DONE 1:1 dili na balikon');continue}
 let size=isBreakout(x)?0.004:isMicro(x)?0.003:recovery?0.008:(x.sc>=88?per*1.25:x.sc>=80?per:per*0.75)*((isSnipe(x)||isSuper(x))?0.5:1);log((isBreakout(x)?'BREAKOUT BUY ':isMicro(x)?'MICRO PUMP BUY ':isSuper(x)?'SUPER SNIPER BUY ':isSnipe(x)?'SNIPE BUY ':'BUY A+ ')+x.platform+' '+x.p.baseToken.symbol+' '+size.toFixed(4)+' SOL score '+x.sc);
 let r=await burnerSwap(WSOL,mint,Math.floor(size*1e9),x.type=='pre'?1000:300);
 lastBuyAt=Date.now();boughtEver.add(mint);localStorage.setItem('astraBoughtEver',JSON.stringify([...boughtEver]));
@@ -415,7 +416,7 @@ if(!p){$('tokenInfo').innerHTML='NO PAIR<div class="addr">'+addr+'</div>';return
 $('tokenInfo').innerHTML='<b style="color:#fff">'+p.baseToken.symbol+'</b>'+created(p)+'mcap '+fmt(p.marketCap||p.fdv)+' liq '+fmt(p.liquidity?.usd||0)+' vol '+fmt(p.volume?.h24||0)+'<div class="addr">'+addr+'</div><button class="copyBtn" onclick="copyAddr(\''+addr+'\',event)">COPY ADDRESS</button>'}
 catch(e){$('tokenInfo').textContent='Error '+e.message}}
 loadBurner();pumpList();setInterval(pumpList,30000);
-log('SUPER SNIPER V7.3 loaded — whale early fast exit');
+log('SUPER SNIPER V7.5 loaded — 1:1 read done no loop');
 </script></body></html>let pumps=candidates.filter(x=>x.ch5>=10&&x.br>=60&&x.age<=360).sort((a,b)=>b.ch5-a.ch5).slice(0,3);
 pumps.forEach(x=>{let m=x.p.baseToken.address;
 if(!pumpAlerted[m]||Date.now()-pumpAlerted[m]>300000){pumpAlerted[m]=Date.now();

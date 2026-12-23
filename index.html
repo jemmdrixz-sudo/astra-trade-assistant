@@ -84,7 +84,7 @@ label{font-size:13px;color:#71767b;font-weight:700}
 const $=id=>document.getElementById(id);
 const RPCS=['https://solana.drpc.org','https://api.mainnet-beta.solana.com','https://solana-rpc.publicnode.com','https://solana.api.onfinality.io/public'];
 const WSOL='So11111111111111111111111111111111111111112';
-let candidates=[],pumpCache={},holderFail={},selectedMint='',auto=false,autoBusy=false,rugBusy=false,burner=null,burnerBal=0;
+let candidates=[],pumpCache={},holderFail={},scanBusy=false,selectedMint='',auto=false,autoBusy=false,rugBusy=false,burner=null,burnerBal=0;
 let positions=JSON.parse(localStorage.getItem('astraPositions')||'[]');
 let journal=JSON.parse(localStorage.getItem('astraJournal')||'[]');
 let cooldown=JSON.parse(localStorage.getItem('astraCooldown')||'{}');
@@ -218,6 +218,12 @@ else if(window.rugTimer)clearInterval(window.rugTimer)}
 async function autoTick(){if(!auto||autoBusy)return;autoBusy=true;
 try{await monitor();if(auto&&positions.length<+$('autoMax').value)await huntBuy()}catch(e){log('Auto error '+e.message)}
 autoBusy=false;if(auto)setTimeout(autoTick,20000)}
+function entryPass(x){
+if(x.sc<75||x.age<5)return false;
+if(x.type=='pre')return x.age<=360;
+let normal=x.age<=360&&x.liq>=25000;
+let aplus=x.sc>=82&&x.age<=720&&x.liq>=20000;
+return normal||aplus}
 async function huntBuy(){await refreshBurner();let per=+$('autoSol').value;
 let today=journal.filter(t=>t.side=='auto'&&Date.now()-t.time<86400000);
 let dayPnl=today.reduce((a,t)=>a+(t.solBack-t.solSpent),0);
@@ -227,14 +233,14 @@ if(last3.length==3&&last3.every(t=>t.solBack<t.solSpent)){
 let minsLeft=Math.ceil((1800000-(Date.now()-last3[2].time))/60000);
 if(minsLeft>0){log('PRO DEFENSE 3 losses sunod, chill '+minsLeft+'min pa');return}}
 if(burnerBal<per+0.003){log('Kulang burner balance');return}
-let cand=candidates.filter(x=>x.sig.can&&x.sc>=75&&x.age>=5&&x.age<=360&&
+let cand=candidates.filter(x=>x.sig.can&&entryPass(x)&&
 !positions.some(p=>p.mint==x.p.baseToken.address)&&!inCooldown(x.p.baseToken.address)&&!(holderFail[x.p.baseToken.address]>Date.now())&&journal.filter(t=>t.mint==x.p.baseToken.address&&t.solBack<t.solSpent&&Date.now()-t.time<21600000).length<2&&
-(x.type=='pre'||x.liq>=25000)).sort((a,b)=>b.sc-a.sc);
+true).sort((a,b)=>b.sc-a.sc);
 if(!cand.length){log('Walay green 75+ / naa sa cooldown timer, wait');return}
 for(let x of cand.slice(0,3)){let mint=x.p.baseToken.address;
 try{let h=await holderStats(mint);log('Check '+x.p.baseToken.symbol+' top1 '+h.top1.toFixed(1)+'% top10 '+h.top10.toFixed(1)+'%');
 if(h.unknown||!h.rows.length||h.top10<=0){holderFail[mint]=Date.now()+300000;log('Skip '+x.p.baseToken.symbol+' holder RPC fail ('+(h.err||'unknown')+'), retry after 5min');continue}
-let ok=x.type=='pre'?h.top10<85:(h.top1<10&&h.top10<40);
+let strictLane=x.type=='grad'&&(x.liq<25000||x.age>360);let ok=x.type=='pre'?h.top10<85:strictLane?(h.top1<8&&h.top10<35):(h.top1<10&&h.top10<40);
 if(!ok){log('Skip holders risky '+x.p.baseToken.symbol);continue}
 let size=x.sc>=88?per*1.25:x.sc>=80?per:per*0.75;log('BUY A+ '+x.platform+' '+x.p.baseToken.symbol+' '+size.toFixed(4)+' SOL score '+x.sc);
 let r=await burnerSwap(WSOL,mint,Math.floor(size*1e9),x.type=='pre'?1000:300);
@@ -290,7 +296,13 @@ for(let u of ['https://api.dexscreener.com/token-profiles/latest/v1','https://ap
 try{let j=await(await fetch(u)).json();(Array.isArray(j)?j:[]).filter(x=>x.chainId=='solana').forEach(x=>add(x.tokenAddress))}catch(e){}}
 for(let gu of ['https://api.geckoterminal.com/api/v2/networks/solana/new_pools?page=1','https://api.geckoterminal.com/api/v2/networks/solana/new_pools?page=2','https://api.geckoterminal.com/api/v2/networks/solana/trending_pools?page=1']){
 try{let j=await(await fetch(gu)).json();(j.data||[]).forEach(p=>add((p.relationships?.base_token?.data?.id||'').replace('solana_','')))}catch(e){}}
-let list=[...mints].slice(0,150),pairs=[];
+for(let dex of ['raydium','meteora','orca','pumpswap']){
+try{let j=await(await fetch('https://api.geckoterminal.com/api/v2/networks/solana/dexes/'+dex+'/pools?page=1')).json();
+(j.data||[]).forEach(p=>add((p.relationships?.base_token?.data?.id||'').replace('solana_','')))}catch(e){}}
+for(let q of ['bonk','bags','stonk']){
+try{let j=await(await fetch('https://api.dexscreener.com/latest/dex/search?q='+q)).json();
+(j.pairs||[]).filter(p=>p.chainId=='solana').slice(0,20).forEach(p=>add(p.baseToken.address))}catch(e){}}
+let list=[...mints].slice(0,180),pairs=[];
 for(let i=0;i<list.length;i+=30){try{let j=await(await fetch('https://api.dexscreener.com/tokens/v1/solana/'+list.slice(i,i+30).join(','))).json();
 (Array.isArray(j)?j:j.pairs||[]).forEach(p=>pairs.push(p))}catch(e){}}
 let best={};pairs.filter(p=>p.chainId=='solana'&&!skip.has(p.baseToken.address)).forEach(p=>{let k=p.baseToken.address;
@@ -330,9 +342,9 @@ let pre=all.filter(isPre).map(scorePre).sort((a,b)=>b.sc-a.sc);
 let grad=all.filter(p=>!isPre(p)).map(scoreGrad).sort((a,b)=>b.sc-a.sc);
 candidates=[...grad,...pre];candidates.forEach(x=>pumpCache[x.p.baseToken.address]=x);
 function card(x){let a=x.p.baseToken.address,s=x.sig,cd=inCooldown(a);
-return'<div class="token '+s.cls+'" onclick="pickPump(\''+a+'\')"><span class="badge '+s.cls+'">'+s.label+' '+x.sc+'/100</span>'+(cd?' <span class="badge" style="background:#ffd400;color:#000">COOLDOWN '+mmss((cdUntil(cooldown[a])-Date.now())/1000)+'</span>':'')+'<br><b>'+(x.type=='pre'?'PRE-GRAD':'GRADUATED')+' '+x.p.baseToken.symbol+'</b> '+x.p.baseToken.name+'<br>mcap '+fmt(x.mcap)+(x.type=='grad'?' liq '+fmt(x.liq):' bonding ~'+x.prog.toFixed(0)+'%')+' vol '+fmt(x.vol)+created(x.p)+x.why.join(', ')+'<div class="addr">'+a+'</div><button class="copyBtn" onclick="copyAddr(\''+a+'\',event)">'+(s.can?'COPY TOKEN ADDRESS':'COPY GIHAPON — RISK NIMO')+'</button></div>'}
+return'<div class="token '+s.cls+'" onclick="pickPump(\''+a+'\')"><span class="badge '+s.cls+'">'+s.label+' '+x.sc+'/100</span>'+(cd?' <span class="badge" style="background:#ffd400;color:#000">COOLDOWN '+mmss((cdUntil(cooldown[a])-Date.now())/1000)+'</span>':'')+ '<br><b>'+x.platform+' '+(x.type=='pre'?'PRE-GRAD':'GRADUATED')+' '+x.p.baseToken.symbol+'</b> '+x.p.baseToken.name+'<br>mcap '+fmt(x.mcap)+(x.type=='grad'?' liq '+fmt(x.liq):' bonding ~'+x.prog.toFixed(0)+'%')+' vol '+fmt(x.vol)+created(x.p)+x.why.join(', ')+'<div class="addr">'+a+'</div><button class="copyBtn" onclick="copyAddr(\''+a+'\',event)">'+(s.can?'COPY TOKEN ADDRESS':'COPY GIHAPON — RISK NIMO')+'</button></div>'}
 $('scan').innerHTML='<h3>GRADUATED — ALL PLATFORMS</h3>'+(grad.slice(0,10).map(card).join('')||'None')+'<h3>PRE-GRADUATE — ALL PLATFORMS</h3>'+(pre.slice(0,10).map(card).join('')||'None');
-let green=candidates.filter(x=>x.sig.can),pass=green.filter(x=>x.sc>=75&&x.age>=5&&x.age<=360&&(x.type=='pre'||x.liq>=25000)&&!inCooldown(x.p.baseToken.address));
+let green=candidates.filter(x=>x.sig.can),pass=green.filter(x=>entryPass(x)&&!inCooldown(x.p.baseToken.address));
 log('Radar fresh green: '+green.length+' / '+candidates.length+' | PASS entry: '+pass.length+(pass.length?' '+pass[0].p.baseToken.symbol+' '+pass[0].sc:''))}
 function pickPump(mint){let c=pumpCache[mint];selectedMint=mint;$('tokenAddr').value=mint;loadHolders(mint);
 if(!c)return scanToken();
@@ -348,5 +360,5 @@ if(!p){$('tokenInfo').innerHTML='NO PAIR<div class="addr">'+addr+'</div>';return
 $('tokenInfo').innerHTML='<b style="color:#fff">'+p.baseToken.symbol+'</b>'+created(p)+'mcap '+fmt(p.marketCap||p.fdv)+' liq '+fmt(p.liquidity?.usd||0)+' vol '+fmt(p.volume?.h24||0)+'<div class="addr">'+addr+'</div><button class="copyBtn" onclick="copyAddr(\''+addr+'\',event)">COPY ADDRESS</button>'}
 catch(e){$('tokenInfo').textContent='Error '+e.message}}
 loadBurner();pumpList();setInterval(pumpList,30000);
-log('SMART STRICT V4.3 loaded — platform labels fixed');
+log('SMART STRICT V4.5 loaded — platform diversity sources');
 </script></body></html>

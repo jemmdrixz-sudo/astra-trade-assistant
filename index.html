@@ -8,7 +8,7 @@ header{display:flex;align-items:center;gap:14px;padding:12px 16px;background:#12
 .good{background:rgba(14,203,129,.15);color:#0ecb81;border:1px solid #0ecb81}.bad{background:rgba(246,70,93,.15);color:#f6465d;border:1px solid #f6465d}
 .wait{background:rgba(240,185,11,.12);color:#f0b90b;border:1px solid #f0b90b}canvas{width:100%;height:320px}
 .row{display:flex;justify-content:space-between;gap:8px;padding:4px 0;font-family:monospace;font-size:12px}
-.mode{flex:1;padding:13px;font-weight:900}.mode.on{background:#00a86b;border-color:#00e5a0;color:#fff}
+.mode{flex:1;padding:13px;font-weight:900}.mode.on{background:#00a86b;border-color:#00e5a0}
 .modes{display:flex;gap:8px;margin-bottom:10px}
 .buy{width:48%;background:#0ecb81;border:0;font-weight:800;padding:13px}.sell{width:48%;background:#f6465d;border:0;font-weight:800;padding:13px}
 #botBtn{width:100%;background:linear-gradient(90deg,#6c3df4,#00c2ff);border:0;font-weight:900;padding:16px;margin:12px 0}
@@ -17,7 +17,7 @@ input,select.full{width:100%;margin:5px 0 10px}.stat{display:grid;grid-template-
 .stat div{background:#151b25;padding:9px;border-radius:10px;text-align:center;font-size:12px}.stat b{display:block;font-size:15px}
 #openInfo{font-weight:800}.ind{font-size:13px;line-height:1.85}.scanBtn{width:100%;background:#00a86b;border:0;font-weight:900;padding:13px}
 .token{width:100%;text-align:left;margin:4px 0;font-family:monospace;font-size:12px;line-height:1.6}
-@media(max-width:1000px){.grid{grid-template-columns:1fr}.panel{min-height:auto}.modes{flex-direction:column}}</style></head><body>
+@media(max-width:1000px){.grid{grid-template-columns:1fr}.modes{flex-direction:column}}</style></head><body>
 <header><div class="logo">ASTRA <span>BOT</span></div>
 <select id="pair"><option value="XBTUSD">BTC</option><option value="ETHUSD">ETH</option><option value="SOLUSD">SOL</option><option value="XRPUSD">XRP</option></select>
 <div><div class="price" id="price">--</div><div class="small" id="chg">--</div></div>
@@ -40,12 +40,12 @@ input,select.full{width:100%;margin:5px 0 10px}.stat{display:grid;grid-template-
 <h3>🔍 Token Scanner</h3><input id="tokenAddr" placeholder="Paste token address">
 <button class="scanBtn" onclick="scanToken()">SCAN TOKEN</button>
 <div id="verdict" class="wait" style="margin-top:12px">PASTE OR PICK A TOKEN</div>
-<div id="tokenInfo" class="ind small">Pick from Pump.fun / Chains list, or paste address.</div>
+<div id="tokenInfo" class="ind small">Pick from list, or paste address.</div>
 <button id="botBtn" onclick="toggleBot()">🤖 ACTIVATE BOT</button>
-<div class="small" id="modeInfo">CEX mode: bot auto-trades paper, score 55+, target +30% PnL.</div>
+<div class="small" id="modeInfo">CEX mode: auto paper trade, score 55+, target +30% PnL.</div>
 <h3>Account</h3><label>Balance</label><input id="bal" type="number" value="1000">
 <label>Margin</label><input id="amt" type="number" value="200">
-<label>Leverage (CEX only)</label>
+<label>Leverage (CEX)</label>
 <select id="lev" class="full"><option value="5">5x</option><option value="10">10x</option><option value="20" selected>20x</option><option value="50">50x</option><option value="100">100x</option></select>
 <p>Balance: <b id="balance">-</b><br>Profit: <b id="profit">-</b><br>Stats: <b id="stats">-</b></p>
 <p id="openInfo">No open trade</p>
@@ -53,77 +53,89 @@ input,select.full{width:100%;margin:5px 0 10px}.stat{display:grid;grid-template-
 <button style="width:100%;margin-top:10px" onclick="closeNow('MANUAL')">CLOSE NOW</button>
 <h3>Bot Log</h3><div id="log" class="small"></div></section></div>
 <script>
-let mode='cex',cur=0,candles=[],bot=false,open=null,score=0,lastScan=0,cooldownUntil=0,lastList=0;
+let mode='cex',cur=0,candles=[],bot=false,open=null,score=0,cooldownUntil=0,lastList=0;
 let journal=JSON.parse(localStorage.getItem('astraJournal')||'[]');
 let profit=journal.reduce((s,t)=>s+t.usd,0);
 const $=id=>document.getElementById(id),PAIRS=['XBTUSD','ETHUSD','SOLUSD','XRPUSD'];
 function log(m){$('log').innerHTML='<div>'+new Date().toLocaleTimeString()+' '+m+'</div>'+$('log').innerHTML}
 function money(v){return(v>=0?'+$':'-$')+Math.abs(v).toFixed(2)}
-function fmt(v){return v==null?'-':'$'+Number(v).toLocaleString(undefined,{maximumFractionDigits:0})}
+function fmt(v){return v==null||isNaN(v)?'-':'$'+Number(v).toLocaleString(undefined,{maximumFractionDigits:0})}
 function ema(a,n){let k=2/(n+1),e=a[0];for(let v of a)e=v*k+e*(1-k);return e}
 function rsi(a,n=14){let g=0,l=0;for(let i=a.length-n;i<a.length;i++){let d=a[i]-a[i-1];d>0?g+=d:l-=d}return l==0?100:100-100/(1+g/l)}
 function todayCount(){let d=new Date().toDateString();return journal.filter(t=>new Date(t.time).toDateString()==d).length}
-function stats(){let w=journal.filter(t=>t.usd>0).length,n=journal.length,wr=n?w/n*100:0;
-$('sWin').textContent=n?wr.toFixed(0)+'%':'-';
+function stats(){let w=journal.filter(t=>t.usd>0).length,n=journal.length;
+$('sWin').textContent=n?(w/n*100).toFixed(0)+'%':'-';
 $('stats').textContent=todayCount()+'/50 today | '+w+'W/'+(n-w)+'L';
 $('profit').textContent=money(profit);$('profit').style.color=profit>=0?'#0ecb81':'#f6465d';
 $('balance').textContent='$'+(+$('bal').value+profit).toFixed(2);
 $('journal').innerHTML=journal.slice(-8).reverse().map(t=>'<div class="row"><span>'+t.pair+' '+t.side+'</span><b class="'+(t.usd>=0?'green':'red')+'">'+money(t.usd)+'</b></div>').join('')||'No trades'}
 function setMode(m){mode=m;['cex','pump','chains'].forEach(x=>$('m-'+x).className='mode'+(x==m?' on':''));
-$('listTitle').textContent=m=='cex'?'CEX Scanner 55+':m=='pump'?'🚀 Pump.fun New Tokens — click to scan':'⛓️ New Tokens Other Chains — click to scan';
-$('modeInfo').textContent=m=='cex'?'CEX mode: bot auto-trades paper, score 55+, target +30% PnL.':
-m=='pump'?'Pump.fun mode: bot lists new tokens with potential score. Click one to scan. No auto-buy, 99% of memes rug.':
-'Chains mode: bot lists new Base/BSC/ETH/SOL tokens, liquidity checked. Click to scan.';
-log('Mode: '+m.toUpperCase());lastList=0;refreshList()}
-/* PUMP.FUN */
-async function pumpList(){$('scan').innerHTML='Loading Pump.fun new tokens...';
-try{let r=await fetch('https://frontend-api-v3.pump.fun/coins?offset=0&limit=30&sort=created_timestamp&order=DESC&includeNsfw=false');
-let coins=await r.json();if(!Array.isArray(coins))throw 'bad data';
-let scored=coins.map(c=>{let mcap=c.usd_market_cap||c.market_cap||0,ageMin=(Date.now()-c.created_timestamp)/60000;
-let replies=c.reply_count||0,prog=c.complete?100:Math.min(99,(c.virtual_sol_reserves||0)/115e9*100);
-let sc=0,why=[];
-if(mcap>30000){sc+=30;why.push('mcap '+fmt(mcap))}else if(mcap>10000){sc+=20;why.push('mcap '+fmt(mcap))}
-else if(mcap>5000){sc+=10;why.push('small mcap')}else why.push('tiny mcap');
-if(replies>50){sc+=25;why.push(replies+' replies')}else if(replies>15){sc+=15;why.push(replies+' replies')}
-else if(replies>3)sc+=5;else why.push('no community');
-if(ageMin>10&&ageMin<180){sc+=20;why.push(ageMin.toFixed(0)+'m old, survived')}
-else if(ageMin<=10)why.push('brand new '+ageMin.toFixed(0)+'m');
-else why.push('old '+ageMin.toFixed(0)+'m');
-if(prog>50){sc+=25;why.push('bonding '+prog.toFixed(0)+'%')}else if(prog>20){sc+=12;why.push('bonding '+prog.toFixed(0)+'%')}
-return{c,sc,why,mcap,ageMin,prog}}).sort((a,b)=>b.sc-a.sc);
+$('listTitle').textContent=m=='cex'?'CEX Scanner 55+':m=='pump'?'🚀 Pump.fun / New Solana — click to scan':'⛓️ New Tokens Other Chains — click to scan';
+$('modeInfo').textContent=m=='cex'?'CEX mode: auto paper trade, score 55+, target +30% PnL.':
+'Token mode: bot filters potential, click to scan. No auto-buy memes.';
+log('Mode '+m.toUpperCase());lastList=0;refreshList()}
+/* PUMP via GeckoTerminal new Solana pools + DexScreener boosts */
+async function pumpList(){$('scan').innerHTML='Loading new Solana / Pump.fun tokens...';
+let items=[];
+// Source 1: GeckoTerminal new pools
+try{let j=await(await fetch('https://api.geckoterminal.com/api/v2/networks/solana/new_pools?page=1')).json();
+(j.data||[]).forEach(p=>{let a=p.attributes||{};
+let baseId=p.relationships?.base_token?.data?.id||'';
+let mint=baseId.replace('solana_','');
+items.push({mint,name:a.name||'',liq:parseFloat(a.reserve_in_usd)||0,
+vol:parseFloat(a.volume_usd?.h24)||0,fdv:parseFloat(a.fdv_usd)||0,
+ageMin:a.pool_created_at?(Date.now()-new Date(a.pool_created_at))/60000:999,
+ch1:parseFloat(a.price_change_percentage?.h1)||0,src:'new pool'})});
+}catch(e){log('GeckoTerminal error '+e)}
+// Source 2: DexScreener boosted Solana tokens
+try{let boosts=await(await fetch('https://api.dexscreener.com/token-boosts/latest/v1')).json();
+let sol=(Array.isArray(boosts)?boosts:[]).filter(x=>x.chainId=='solana').slice(0,10);
+for(let b of sol){try{let j=await(await fetch('https://api.dexscreener.com/latest/dex/tokens/'+b.tokenAddress)).json();
+let p=(j.pairs||[]).sort((x,y)=>(y.liquidity?.usd||0)-(x.liquidity?.usd||0))[0];
+if(p&&!items.find(i=>i.mint==b.tokenAddress))
+items.push({mint:b.tokenAddress,name:(p.baseToken?.symbol||'')+' / SOL',liq:p.liquidity?.usd||0,
+vol:p.volume?.h24||0,fdv:p.fdv||0,ageMin:p.pairCreatedAt?(Date.now()-p.pairCreatedAt)/60000:999,
+ch1:p.priceChange?.h1||0,src:'boosted'});
+}catch(e){}}
+}catch(e){}
+if(!items.length){$('scan').innerHTML='<span class="red">No data from GeckoTerminal/DexScreener. Paste address manually.</span>';return}
+let scored=items.map(x=>{let sc=0,why=[],isPump=x.mint.toLowerCase().endsWith('pump');
+if(isPump){sc+=10;why.push('Pump.fun mint')}
+if(x.liq>=50000){sc+=30;why.push('liq '+fmt(x.liq))}else if(x.liq>=20000){sc+=22;why.push('liq '+fmt(x.liq))}
+else if(x.liq>=8000){sc+=12;why.push('thin liq')}else why.push('low liq '+fmt(x.liq));
+if(x.vol>=50000){sc+=25;why.push('vol '+fmt(x.vol))}else if(x.vol>=10000){sc+=15;why.push('vol '+fmt(x.vol))}
+else if(x.vol>=2000)sc+=5;else why.push('dead vol');
+if(x.ageMin>15&&x.ageMin<720){sc+=20;why.push(x.ageMin.toFixed(0)+'m survived')}
+else if(x.ageMin<=15)why.push('brand new '+x.ageMin.toFixed(0)+'m');
+if(x.fdv&&x.liq&&x.fdv/x.liq<=30){sc+=15;why.push('fdv ok')}else if(x.fdv&&x.liq)why.push('fdv inflated');
+if(x.ch1>200)why.push('pumped +'+x.ch1.toFixed(0)+'% 1h FOMO');
+return{...x,sc,why,isPump}}).sort((a,b)=>b.sc-a.sc);
 $('scan').innerHTML=scored.slice(0,15).map(x=>{
 let cls=x.sc>=65?'green':x.sc>=40?'yellow':'red';
-let label=x.sc>=65?'🟢 POTENTIAL':x.sc>=40?'🟡 WATCH':'🔴 RISKY';
-return `<button class="token" onclick="pickToken('${x.c.mint}')">
-<b class="${cls}">${label} ${x.sc}/100</b> <b>${x.c.symbol||''}</b> ${x.c.name||''}<br>
-mcap ${fmt(x.mcap)} | ${x.ageMin.toFixed(0)}m old | bonding ${x.prog.toFixed(0)}% | ${x.why.join(', ')}</button>`}).join('');
-log('Pump.fun: '+scored.filter(x=>x.sc>=65).length+' potential tokens found');
-}catch(e){$('scan').innerHTML='<span class="red">Pump.fun API blocked / error: '+e+'</span><br>Try again, or paste token address manually.'}}
-/* OTHER CHAINS via DexScreener latest profiles */
+return `<button class="token" onclick="pickToken('${x.mint}')">
+<b class="${cls}">${x.sc>=65?'🟢 POTENTIAL':x.sc>=40?'🟡 WATCH':'🔴 RISKY'} ${x.sc}/100</b> <b>${x.name}</b> ${x.isPump?'🚀':''}<br>
+liq ${fmt(x.liq)} vol ${fmt(x.vol)} fdv ${fmt(x.fdv)} ${x.ageMin.toFixed(0)}m | ${x.why.join(', ')}</button>`}).join('');
+log('Pump/Solana list: '+scored.filter(x=>x.sc>=65).length+' potential')}
 async function chainsList(){$('scan').innerHTML='Loading new tokens all chains...';
 try{let prof=await(await fetch('https://api.dexscreener.com/token-profiles/latest/v1')).json();
 let items=(Array.isArray(prof)?prof:[]).slice(0,12),out=[];
-for(let it of items){try{
-let j=await(await fetch('https://api.dexscreener.com/latest/dex/tokens/'+it.tokenAddress)).json();
+for(let it of items){try{let j=await(await fetch('https://api.dexscreener.com/latest/dex/tokens/'+it.tokenAddress)).json();
 let p=(j.pairs||[]).sort((a,b)=>(b.liquidity?.usd||0)-(a.liquidity?.usd||0))[0];
-if(p)out.push({it,p,liq:p.liquidity?.usd||0,vol:p.volume?.h24||0});
-}catch(e){}}
+if(p)out.push({it,p,liq:p.liquidity?.usd||0,vol:p.volume?.h24||0})}catch(e){}}
 out.sort((a,b)=>b.liq-a.liq);
 $('scan').innerHTML=out.map(x=>{let sc=(x.liq>=50000?50:x.liq>=20000?35:x.liq>=10000?20:0)+(x.vol>=20000?30:x.vol>=5000?15:0);
-let cls=sc>=65?'green':sc>=40?'yellow':'red';
 return `<button class="token" onclick="pickToken('${x.it.tokenAddress}')">
-<b class="${cls}">${sc>=65?'🟢 POTENTIAL':sc>=40?'🟡 WATCH':'🔴 RISKY'} ${sc}/100</b>
-<b>${x.p.baseToken?.symbol||''}</b> ${x.p.chainId} / ${x.p.dexId}<br>
-liq ${fmt(x.liq)} | vol24 ${fmt(x.vol)} | ${x.p.priceChange?.h24?.toFixed(1)||0}% 24h</button>`}).join('')||'No new tokens found';
-}catch(e){$('scan').innerHTML='<span class="red">DexScreener error '+e+'</span>'}}
-function pickToken(addr){$('tokenAddr').value=addr;scanToken();window.scrollTo(0,0)}
+<b class="${sc>=65?'green':sc>=40?'yellow':'red'}">${sc>=65?'🟢 POTENTIAL':sc>=40?'🟡 WATCH':'🔴 RISKY'} ${sc}/100</b>
+<b>${x.p.baseToken?.symbol||''}</b> ${x.p.chainId}/${x.p.dexId}<br>liq ${fmt(x.liq)} vol ${fmt(x.vol)}</button>`}).join('');
+}catch(e){$('scan').innerHTML='<span class="red">Error '+e+'</span>'}}
+function pickToken(a){$('tokenAddr').value=a;scanToken()}
 function refreshList(){if(mode=='pump')pumpList();else if(mode=='chains')chainsList();else scanAll()}
 async function scanToken(){let addr=$('tokenAddr').value.trim();if(addr.length<20)return alert('Paste valid address');
 $('verdict').className='wait';$('verdict').textContent='SCANNING...';
 try{let j=await(await fetch('https://api.dexscreener.com/latest/dex/tokens/'+encodeURIComponent(addr))).json();
 let pairs=(j.pairs||[]).sort((a,b)=>(b.liquidity?.usd||0)-(a.liquidity?.usd||0));
-if(!pairs.length){$('verdict').className='bad';$('verdict').textContent='🔴 NO POOL — SCAM / NOT GRADUATED YET';
-$('tokenInfo').innerHTML='No DexScreener pool. If Pump.fun, still on bonding curve = highest risk.';return}
+if(!pairs.length){$('verdict').className='bad';$('verdict').textContent='🔴 NO POOL — SCAM / NOT GRADUATED';
+$('tokenInfo').innerHTML='Still on bonding curve or dead. Highest risk.';return}
 let p=pairs[0],liq=p.liquidity?.usd||0,vol=p.volume?.h24||0,buys=p.txns?.h24?.buys||0,sells=p.txns?.h24?.sells||0;
 let ageH=p.pairCreatedAt?(Date.now()-p.pairCreatedAt)/36e5:9999,br=(buys+sells)?buys/(buys+sells)*100:50,sc=0,flags=[],good=[];
 if(liq>=100000){sc+=30;good.push('Strong liquidity '+fmt(liq))}else if(liq>=30000){sc+=22;good.push('OK liquidity')}
@@ -131,15 +143,13 @@ else if(liq>=10000)sc+=12;else flags.push('Low liquidity '+fmt(liq));
 if(p.fdv&&liq&&p.fdv/liq>50)flags.push('FDV rug pattern');else if(liq){sc+=10;good.push('FDV ok')}
 if(vol>=liq&&liq){sc+=20;good.push('Volume alive')}else if(vol>=10000)sc+=12;else flags.push('Dead volume');
 if(br>=55){sc+=20;good.push('Buyers winning')}else if(br>=45)sc+=10;else flags.push('Sellers winning');
-if(ageH>=168){sc+=10;good.push('Old pair')}else if(ageH<24)flags.push('New pair '+ageH.toFixed(1)+'h');
+if(ageH>=168){sc+=10;good.push('Old pair')}else if(ageH<24)flags.push('New pair');
 let cls=(liq<10000||sc<35)?'bad':sc>=70?'good':'wait';$('verdict').className=cls;
 $('verdict').textContent=(cls=='good'?'🟢 POSITIVE POTENTIAL':cls=='wait'?'🟡 WATCH RISKY':'🔴 NEGATIVE SCAM RISK')+' '+sc+'/100';
 $('tokenInfo').innerHTML='<b>'+p.baseToken?.name+' ('+p.baseToken?.symbol+')</b> '+p.chainId+'/'+p.dexId+
 '<br>Price $'+p.priceUsd+' Liq '+fmt(liq)+' Vol '+fmt(vol)+'<br>Buys/Sells '+buys+'/'+sells+' FDV '+fmt(p.fdv)+'<br>'+
 (good.length?'<span class="green">✓ '+good.join('<br>✓ ')+'</span><br>':'')+(flags.length?'<span class="red">⚠ '+flags.join('<br>⚠ ')+'</span>':'');
-log('Scan '+(p.baseToken?.symbol||'')+' '+sc+'/100');
 }catch(e){$('verdict').className='bad';$('verdict').textContent='ERROR'}}
-/* CEX */
 function analyze(cand,price){let closes=cand.map(v=>v.c),a=cand.slice(-30);
 let e9=ema(closes.slice(-40),9),e21=ema(closes.slice(-60),21),e50=ema(closes,50),R=rsi(closes);
 let macd=ema(closes.slice(-60),12)-ema(closes.slice(-60),26);
@@ -166,11 +176,10 @@ async function load(){try{let data=await fetchPair($('pair').value);
 cur=data.price;candles=data.cand;let an=data.an;score=an.score;
 $('price').textContent='$'+cur.toLocaleString(undefined,{minimumFractionDigits:2});
 $('chg').textContent='24h '+data.ch.toFixed(2)+'%';
-$('risk').className=an.risky?'bad':score>=55?'good':'wait';
+$('risk').className=mode!='cex'?'wait':an.risky?'bad':score>=55?'good':'wait';
 $('risk').textContent=mode!='cex'?'MODE: '+mode.toUpperCase()+' — pick token below':an.chase?'⛔ ANTI-CHASE':score>=55?'✅ SCALP '+an.direction.toUpperCase()+' '+score:'⚠️ WAIT '+score;
 $('reason').textContent=an.why.join(' • ');
-$('sScore').textContent=score+'/100';$('sRsi').textContent=an.R.toFixed(1);
-$('sDir').textContent=an.direction.toUpperCase();
+$('sScore').textContent=score+'/100';$('sRsi').textContent=an.R.toFixed(1);$('sDir').textContent=an.direction.toUpperCase();
 $('ind').innerHTML='EMA9 '+an.e9.toFixed(2)+'<br>EMA21 '+an.e21.toFixed(2)+'<br>EMA50 '+an.e50.toFixed(2)+
 '<br>RSI '+an.R.toFixed(1)+' MACD '+an.macd.toFixed(2)+'<br>Support '+an.lo.toFixed(2)+' Resist '+an.hi.toFixed(2)+
 '<br>Long '+an.long+' Short '+an.short;
@@ -179,7 +188,7 @@ let b=await(await fetch('https://api.kraken.com/0/public/Depth?pair='+$('pair').
 $('asks').innerHTML=bk.asks.slice().reverse().map(a=>'<div class="row red"><span>'+(+a[0]).toFixed(2)+'</span><span>'+(+a[1]).toFixed(4)+'</span></div>').join('');
 $('bids').innerHTML=bk.bids.map(a=>'<div class="row green"><span>'+(+a[0]).toFixed(2)+'</span><span>'+(+a[1]).toFixed(4)+'</span></div>').join('');
 check();stats();
-if(Date.now()-lastList>15000){lastList=Date.now();refreshList()}
+if(Date.now()-lastList>20000){lastList=Date.now();refreshList()}
 }catch(e){}}
 function draw(){let x=$('chart').getContext('2d');x.clearRect(0,0,1000,320);
 let hi=Math.max(...candles.map(v=>v.h)),lo=Math.min(...candles.map(v=>v.l)),w=1000/candles.length,y=p=>310-(p-lo)/(hi-lo)*300;
@@ -191,7 +200,7 @@ for(let p of PAIRS){try{rs.push(await fetchPair(p))}catch(e){}}
 rs.sort((a,b)=>(b.an.risky?0:b.an.score)-(a.an.risky?0:a.an.score));
 $('scan').innerHTML=rs.map(r=>'<div class="row"><span>'+r.p+'</span><span>'+r.ch.toFixed(2)+'%</span><b>'+r.an.direction.toUpperCase()+' '+(r.an.chase?'CHASE':r.an.score)+'</b></div>').join('');
 if(!bot||open||Date.now()<cooldownUntil)return;
-if(todayCount()>=50){log('50 done');toggleBot(true);return}
+if(todayCount()>=50){toggleBot(true);return}
 let best=rs[0];
 if(best&&!best.an.risky&&best.an.score>=55){
 if(best.p!=$('pair').value)$('pair').value=best.p;
@@ -199,7 +208,7 @@ openTrade(best.an.direction,best.price,best.an,best.p)}}
 function openTrade(side,price,an,pair){let L=+$('lev').value;
 open={s:side,entry:price,amt:+$('amt').value,lev:L,score:an.score,peak:0,pair};
 log('🤖 OPEN '+side.toUpperCase()+' '+pair+' '+L+'x @ $'+price.toFixed(2))}
-function manual(side){if(mode!='cex')return alert('Manual LONG/SHORT is CEX mode only');
+function manual(side){if(mode!='cex')return alert('CEX mode only');
 if(!open)fetchPair($('pair').value).then(d=>openTrade(side,d.price,d.an,d.p))}
 function pnl(){let pp=(cur-open.entry)/open.entry*100*(open.s=='long'?1:-1);
 return{pnlPct:pp*open.lev,usd:open.amt*pp*open.lev/100}}
@@ -219,8 +228,7 @@ if(r.usd<0)cooldownUntil=Date.now()+60000;
 $('openInfo').textContent='No open trade';stats()}
 function toggleBot(off){bot=off?false:!bot;
 $('botBtn').textContent=bot?'🛑 BOT ACTIVE — STOP':'🤖 ACTIVATE BOT';
-$('botBtn').className=bot?'on':'';
-log(bot?'Bot ON mode='+mode:'Bot OFF');
+$('botBtn').className=bot?'on':'';log(bot?'Bot ON '+mode:'Bot OFF');
 if(bot){lastList=0;refreshList()}}
 $('pair').onchange=load;
 async function connectWallet(){let p=window.okxwallet||window.ethereum;if(!p)return alert('Install OKX/MetaMask');

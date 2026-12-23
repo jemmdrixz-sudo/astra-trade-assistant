@@ -40,7 +40,7 @@ async function load(){try{let p=$('pair').value;
 let t=await(await fetch('https://api.kraken.com/0/public/Ticker?pair='+p)).json(),d=t.result[Object.keys(t.result)[0]];
 cur=+d.c[0];let ch=(cur-+d.o)/+d.o*100;
 $('price').textContent='$'+cur.toLocaleString(undefined,{minimumFractionDigits:2});$('price').style.color=ch>=0?'#0ecb81':'#f6465d';
-$('chg').innerHTML='24h <span class="'+(ch>=0?'green':'red')+'">'+ch.toFixed(2)+'%</span> H '+(+d.h[1]).toLocaleString()+' L '+(+d.l[1]).toLocaleString();
+$('chg').innerHTML='24h <span class="'+(ch>=0?'green':'red')+'">'+ch.toFixed(2)+'%</span> High '+(+d.h[1]).toLocaleString()+' Low '+(+d.l[1]).toLocaleString();
 let o=await(await fetch('https://api.kraken.com/0/public/OHLC?pair='+p+'&interval=15')).json();
 let k=Object.keys(o.result).find(x=>x!='last');
 candles=o.result[k].slice(-120).map(c=>({o:+c[1],h:+c[2],l:+c[3],c:+c[4],v:+c[6]}));
@@ -52,7 +52,6 @@ check();scan()}catch(e){$('reason').textContent='Error '+e}}
 function draw(){let x=$('chart').getContext('2d');x.clearRect(0,0,1000,400);
 let hi=Math.max(...candles.map(v=>v.h)),lo=Math.min(...candles.map(v=>v.l)),w=1000/candles.length,y=p=>390-(p-lo)/(hi-lo)*380;
 x.strokeStyle='#1c2430';for(let i=1;i<6;i++){x.beginPath();x.moveTo(0,i*65);x.lineTo(1000,i*65);x.stroke()}
-// Fibonacci lines
 [.236,.382,.5,.618,.786].forEach(f=>{let p=hi-(hi-lo)*f;x.strokeStyle='rgba(240,185,11,.55)';x.setLineDash([6,5]);
 x.beginPath();x.moveTo(0,y(p));x.lineTo(1000,y(p));x.stroke();x.setLineDash([]);x.fillStyle='#f0b90b';x.fillText('Fib '+f,8,y(p)-3)});
 candles.forEach((v,i)=>{x.strokeStyle=x.fillStyle=v.c>=v.o?'#0ecb81':'#f6465d';
@@ -68,17 +67,16 @@ let fib382=hi-(hi-lo)*.382,fib5=hi-(hi-lo)*.5,fib618=hi-(hi-lo)*.618;
 let atr=a.slice(-14).reduce((s,v)=>s+(v.h-v.l),0)/14,vol=hi/lo-1;
 let volNow=a.at(-1).v,volAvg=a.reduce((s,v)=>s+v.v,0)/a.length,trend=(a.at(-1).c-a[0].c)/a[0].c*100;
 score=0;let why=[];
-// Legend rules scoring
 if(e9>e21&&e21>e50){score+=25;why.push('EMA uptrend')}else if(e9<e21&&e21<e50)why.push('EMA downtrend');
-if(R>45&&R<65){score+=20;why.push('RSI healthy')}else if(R>=70)why.push('RSI overbought FOMO');else if(R<=30)why.push('RSI oversold');
+if(R>45&&R<65){score+=20;why.push('RSI healthy')}else if(R>=70)why.push('RSI overbought, do not FOMO');else if(R<=30)why.push('RSI oversold');
 if(macd>0){score+=15;why.push('MACD bullish')}else why.push('MACD bearish');
-if(cur>fib618&&cur<fib382){score+=15;why.push('In Fib golden zone')}else if(cur>=hi*.995)why.push('At resistance ceiling');
-if(cur<bbU&&cur>mean){score+=10;why.push('Bollinger ok')}else if(cur>=bbU)why.push('Above Bollinger = mahal');
-if(volNow>volAvg){score+=15;why.push('Volume confirms')}else why.push('Volume weak');
+if(cur>fib618&&cur<fib382){score+=15;why.push('Inside Fibonacci golden zone')}else if(cur>=hi*.995)why.push('At resistance ceiling');
+if(cur<bbU&&cur>mean){score+=10;why.push('Bollinger OK')}else if(cur>=bbU)why.push('Above Bollinger, too expensive');
+if(volNow>volAvg){score+=15;why.push('Volume confirms')}else why.push('Weak volume');
 let risky=vol>=0.05||R>=75||Math.abs(ch)>10||cur>=bbU*1.005;
 state=risky?'bad':score>=70?'good':'wait';
 $('risk').className=state;
-$('risk').textContent=risky?'⛔ RISKY — AYAW TRADE':score>=70?'✅ GOODS — PWEDE MO TRADE':'⚠️ WAIT — SCORE KULANG';
+$('risk').textContent=risky?'⛔ RISKY — DO NOT TRADE':score>=70?'✅ GOOD — OK TO TRADE':'⚠️ WAIT — SCORE TOO LOW';
 $('reason').textContent=why.join(' • ');
 $('sScore').textContent=score+'/100';$('sScore').style.color=score>=70?'#0ecb81':score>=45?'#f0b90b':'#f6465d';
 $('sRsi').textContent=R.toFixed(1);$('sRsi').style.color=R>=70?'#f6465d':R<=30?'#f0b90b':'#0ecb81';
@@ -86,33 +84,33 @@ $('sTrend').textContent=trend.toFixed(2)+'%';$('sTrend').style.color=trend>=0?'#
 $('sVol').textContent=(vol*100).toFixed(2)+'%';
 let cls=v=>v?'green':'red';
 $('ind').innerHTML=
-`EMA9 <b class="${cls(e9>e21)}">${e9.toFixed(2)}</b><br>EMA21 ${e21.toFixed(2)}<br>EMA50 ${e50.toFixed(2)}<br>`+
-`RSI14 <b>${R.toFixed(1)}</b> ${R>=70?'<span class="red">overbought</span>':R<=30?'<span class="yellow">oversold</span>':'<span class="green">healthy</span>'}<br>`+
+`EMA 9 <b class="${cls(e9>e21)}">${e9.toFixed(2)}</b><br>EMA 21 ${e21.toFixed(2)}<br>EMA 50 ${e50.toFixed(2)}<br>`+
+`RSI 14 <b>${R.toFixed(1)}</b> ${R>=70?'<span class="red">overbought</span>':R<=30?'<span class="yellow">oversold</span>':'<span class="green">healthy</span>'}<br>`+
 `MACD <b class="${cls(macd>0)}">${macd.toFixed(2)}</b><br>`+
-`Bollinger U ${bbU.toFixed(2)}<br>Bollinger L ${bbL.toFixed(2)}<br>`+
-`<span class="yellow">Fib 0.382 ${fib382.toFixed(2)}</span><br><span class="yellow">Fib 0.500 ${fib5.toFixed(2)}</span><br><span class="yellow">Fib 0.618 ${fib618.toFixed(2)} golden</span><br>`+
+`Bollinger Upper ${bbU.toFixed(2)}<br>Bollinger Lower ${bbL.toFixed(2)}<br>`+
+`<span class="yellow">Fib 0.382 ${fib382.toFixed(2)}</span><br><span class="yellow">Fib 0.500 ${fib5.toFixed(2)}</span><br><span class="yellow">Fib 0.618 ${fib618.toFixed(2)} golden pocket</span><br>`+
 `Support ${lo.toFixed(2)}<br>Resistance ${hi.toFixed(2)}<br>ATR ${atr.toFixed(2)}<br>`+
 `Volume <b class="${cls(volNow>volAvg)}">${volNow>volAvg?'strong':'weak'}</b>`;
 if(bot&&state=='good'&&!open)trade('long',false);
-if(bot&&open&&state=='bad')log('⚠️ Bot warning: market turned RISKY, bantay SL')}
+if(bot&&open&&state=='bad')log('Warning: market turned RISKY, watch your stop-loss')}
 async function scan(){let out=[];for(let p of['XBTUSD','ETHUSD','SOLUSD','XRPUSD']){
 let t=await(await fetch('https://api.kraken.com/0/public/Ticker?pair='+p)).json(),d=t.result[Object.keys(t.result)[0]];
 let ch=(+d.c[0]-+d.o)/+d.o*100;out.push('<div class="row"><span>'+p+'</span><b class="'+(ch>0?'green':'red')+'">'+ch.toFixed(2)+'%</b></div>')}
-$('scan').innerHTML=out.join('')+'<p class="small">Bag-ong Solana token: check liquidity/rug una. Walay 100% win rate, score ug risk management ang tinuod nga edge.</p>'}
-function trade(s,manual){if(open)return log('Naa pay open trade');
-if(state=='bad'){alert('⛔ RISKY boi! Gi-block sa bot. '+$('reason').textContent);return log('Blocked risky '+s)}
-if(manual&&state=='wait'&&!confirm('⚠️ WAIT pa, score '+score+'/100. Padayon gihapon?'))return;
+$('scan').innerHTML=out.join('')+'<p class="small">New Solana tokens: check liquidity and rug risk first. There is no 100% win rate.</p>'}
+function trade(s,manual){if(open)return log('A trade is already open');
+if(state=='bad'){alert('RISKY! Blocked by the bot. '+$('reason').textContent);return log('Blocked risky '+s)}
+if(manual&&state=='wait'&&!confirm('WAIT: score is only '+score+'/100. Continue anyway?'))return;
 open={s,entry:cur,amt:+$('amt').value,tp:+$('tp').value,sl:+$('sl').value};
 $('openInfo').textContent='OPEN '+s.toUpperCase()+' @ $'+cur;log('OPEN '+s+' @ '+cur+' score '+score)}
 function check(){if(!open)return;let p=(cur-open.entry)/open.entry*100*(open.s=='long'?1:-1),usd=open.amt*p/100;
 $('openInfo').textContent='OPEN '+open.s.toUpperCase()+' @ $'+open.entry+' | PnL '+(p>=0?'+':'')+p.toFixed(2)+'% ('+money(usd)+')';
 $('openInfo').style.color=p>0?'#0ecb81':p<0?'#f6465d':'#eaecef';
-if(p>=open.tp||p<=-open.sl){profit+=usd;log('CLOSE '+(p>=open.tp?'TP':'SL')+' '+p.toFixed(2)+'% '+money(usd));open=null;
+if(p>=open.tp||p<=-open.sl){profit+=usd;log('CLOSE '+(p>=open.tp?'TAKE PROFIT':'STOP LOSS')+' '+p.toFixed(2)+'% '+money(usd));open=null;
 $('profit').textContent=money(profit);$('profit').style.color=profit>=0?'#0ecb81':'#f6465d';
 $('openInfo').textContent='No open trade';$('openInfo').style.color='#848e9c'}}
-function toggleBot(){bot=!bot;$('botBtn').textContent=bot?'🤖 BOT: ON — legend mode':'🤖 BOT: OFF';log('Bot '+(bot?'ON legend mode':'OFF'))}
+function toggleBot(){bot=!bot;$('botBtn').textContent=bot?'🤖 BOT: ON — legend mode':'🤖 BOT: OFF';log('Bot '+(bot?'ON':'OFF'))}
 $('pair').onchange=load;
-async function connectWallet(){let p=window.okxwallet||window.ethereum;if(!p)return alert('Install OKX Wallet or MetaMask una');
+async function connectWallet(){let p=window.okxwallet||window.ethereum;if(!p)return alert('Install OKX Wallet or MetaMask first');
 let a=await p.request({method:'eth_requestAccounts'}),id=await p.request({method:'eth_chainId'});
 $('wallet').textContent=a[0].slice(0,6)+'...'+a[0].slice(-4);
 let n={'0x1':'Ethereum','0x38':'BNB Chain','0x89':'Polygon','0xa4b1':'Arbitrum','0x2105':'Base','0xa86a':'Avalanche'};

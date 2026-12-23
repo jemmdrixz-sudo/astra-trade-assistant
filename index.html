@@ -1,1 +1,54 @@
-
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Astra</title>
+<style>body{margin:0;background:#0b0e14;color:#eee;font-family:Arial}header{display:flex;gap:12px;flex-wrap:wrap;align-items:center;padding:12px;background:#11161f}
+select,button,input{background:#1a2130;color:#fff;border:1px solid #333;padding:9px;border-radius:8px}.grid{display:grid;grid-template-columns:3fr 1fr 1fr;gap:10px;padding:10px}
+.card{background:#11161f;border-radius:12px;padding:12px}#risk{font-size:22px;font-weight:bold;text-align:center;padding:12px;border-radius:10px}
+.good{background:#063;color:#5f5}.bad{background:#600;color:#f88}.wait{background:#553;color:#ff5}canvas{width:100%;height:400px}
+.red{color:#f6465d}.green{color:#0ecb81}.buy{background:#0ecb81}.sell{background:#f6465d}#bot{width:60px;height:60px;border-radius:50%;background:#6c3df4;font-size:28px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}</style></head><body>
+<header><button id="bot">🤖</button><b>ASTRA TRADE</b><select id="pair"><option value="XBTUSD">BTC</option><option value="ETHUSD">ETH</option><option value="SOLUSD">SOL</option><option value="XRPUSD">XRP</option></select>
+<span id="price">loading</span><span id="chg"></span><span id="net">Network:-</span>
+<button onclick="connectWallet()">Connect 【entity-OKX¦canonical_name=OKX】 / MetaMask</button><span id="wallet"></span></header>
+<div class="grid"><div class="card"><div id="risk" class="wait">CHECKING...</div><p id="reason"></p><canvas id="chart" width="900" height="400"></canvas><h3>Boom Scanner</h3><div id="scan"></div></div>
+<div class="card"><h3>Order Book Live</h3><div id="book"></div></div>
+<div class="card"><h3>Paper Trade</h3>Amount $<input id="amt" type="number" value="100"><br>TP% <input id="tp" type="number" value="3"> SL% <input id="sl" type="number" value="1.5">
+<p><button class="buy" onclick="trade('long')">BUY</button> <button class="sell" onclick="trade('short')">SELL</button></p>
+<button id="botBtn" onclick="toggleBot()">BOT: OFF</button><p id="profit">Profit $0</p><div id="log"></div></div></div>
+<script>
+let cur=0,candles=[],bot=false,open=null,profit=0,goods=false;const $=id=>document.getElementById(id);
+function log(m){$('log').innerHTML='<div>'+m+'</div>'+$('log').innerHTML}
+async function load(){try{let p=$('pair').value;
+let t=await(await fetch('https://api.kraken.com/0/public/Ticker?pair='+p)).json();let d=t.result[Object.keys(t.result)[0]];
+cur=+d.c[0];let ch=(cur-+d.o)/+d.o*100;$('price').textContent='$'+cur.toLocaleString();
+$('chg').textContent=ch.toFixed(2)+'%';$('chg').className=ch>=0?'green':'red';
+let o=await(await fetch('https://api.kraken.com/0/public/OHLC?pair='+p+'&interval=15')).json();
+let k=Object.keys(o.result).find(x=>x!='last');candles=o.result[k].slice(-80).map(c=>({o:+c[1],h:+c[2],l:+c[3],c:+c[4]}));
+draw();detect(ch);
+let b=await(await fetch('https://api.kraken.com/0/public/Depth?pair='+p+'&count=8')).json();let bk=b.result[Object.keys(b.result)[0]];
+$('book').innerHTML=bk.asks.slice().reverse().map(a=>'<div class="red">'+(+a[0]).toFixed(2)+' '+(+a[1]).toFixed(4)+'</div>').join('')+'<hr>'+bk.bids.map(a=>'<div class="green">'+(+a[0]).toFixed(2)+' '+(+a[1]).toFixed(4)+'</div>').join('');
+check();scan();}catch(e){$('reason').textContent='Error '+e}}
+function draw(){let x=$('chart').getContext('2d');x.clearRect(0,0,900,400);let hi=Math.max(...candles.map(v=>v.h)),lo=Math.min(...candles.map(v=>v.l)),w=900/candles.length;
+candles.forEach((v,i)=>{let y=p=>390-(p-lo)/(hi-lo)*370;x.strokeStyle=x.fillStyle=v.c>=v.o?'#0ecb81':'#f6465d';
+x.beginPath();x.moveTo(i*w+w/2,y(v.h));x.lineTo(i*w+w/2,y(v.l));x.stroke();x.fillRect(i*w+1,y(Math.max(v.o,v.c)),w-2,Math.max(2,Math.abs(y(v.o)-y(v.c))))})}
+function detect(ch){let a=candles.slice(-20),avg=a.reduce((s,v)=>s+v.c,0)/20;
+let vol=Math.max(...a.map(v=>v.h))/Math.min(...a.map(v=>v.l))-1,trend=(a[19].c-a[0].c)/a[0].c*100;
+goods=cur>avg&&trend>0.2&&vol<0.04;let risky=vol>=0.04||trend<-0.5||Math.abs(ch)>8;
+$('risk').className=risky?'bad':goods?'good':'wait';
+$('risk').textContent=risky?'RISKY - AYAW TRADE':goods?'GOODS - PWEDE TRADE':'WAIT - WALA PAY KLARO';
+$('reason').textContent='Trend '+trend.toFixed(2)+'% Vol '+(vol*100).toFixed(2)+'% 24h '+ch.toFixed(2)+'%';
+if(bot&&goods&&!open)trade('long')}
+async function scan(){let out=[];for(let p of['XBTUSD','ETHUSD','SOLUSD','XRPUSD']){
+let t=await(await fetch('https://api.kraken.com/0/public/Ticker?pair='+p)).json();let d=t.result[Object.keys(t.result)[0]];
+let ch=(+d.c[0]-+d.o)/+d.o*100;out.push(p+' <b class="'+(ch>0?'green':'red')+'">'+ch.toFixed(2)+'%</b>')}
+$('scan').innerHTML=out.join('<br>')+'<br><small>Bag-ong Solana token: check liquidity/rug una. Walay 100% win rate.</small>'}
+function trade(s){if(open)return log('Naa pay open');open={s,entry:cur,amt:+$('amt').value,tp:+$('tp').value,sl:+$('sl').value};log('OPEN '+s+' @ '+cur)}
+function check(){if(!open)return;let p=(cur-open.entry)/open.entry*100*(open.s=='long'?1:-1);
+if(p>=open.tp||p<=-open.sl){profit+=open.amt*p/100;log('CLOSE '+p.toFixed(2)+'%');open=null;$('profit').textContent='Profit $'+profit.toFixed(2)}}
+function toggleBot(){bot=!bot;$('botBtn').textContent='BOT: '+(bot?'ON watching risk':'OFF');log('Bot '+(bot?'ON':'OFF'))}
+$('bot').onclick=toggleBot;$('pair').onchange=load;
+async function connectWallet(){let p=window.okxwallet||window.ethereum;if(!p)return alert('Install OKX or MetaMask extension una');
+let a=await p.request({method:'eth_requestAccounts'}),id=await p.request({method:'eth_chainId'});
+$('wallet').textContent=a[0].slice(0,6)+'...'+a[0].slice(-4);
+let n={'0x1':'Ethereum','0x38':'BNB','0x89':'Polygon','0xa4b1':'Arbitrum','0x2105':'Base','0xa86a':'Avalanche'};
+$('net').textContent='Network: '+(n[id]||id)+' | Recommended: Base/Arbitrum/Solana'}
+load();setInterval(load,3000);
+</script></body></html>

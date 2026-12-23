@@ -33,6 +33,7 @@ input,select.full{width:100%;margin:5px 0 10px}.stat{display:grid;grid-template-
 .linkBtn{display:block;text-align:center;background:#1a2029;color:#fff;border:1px solid #2a3342;padding:10px;border-radius:8px;margin:6px 0;text-decoration:none;font-weight:800}
 .bar{height:8px;background:#222;border-radius:4px;overflow:hidden;margin:4px 0}.bar i{display:block;height:100%;background:linear-gradient(90deg,#f0b90b,#0ecb81)}
 .sec{font-weight:900;margin:16px 0 6px;font-size:15px}
+#swapBox{background:#0a0d12;border:2px solid #0ecb81;border-radius:10px;padding:12px;margin:10px 0}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#0ecb81;color:#000;font-weight:900;padding:12px 22px;border-radius:10px;display:none;z-index:99}
 @media(max-width:1000px){.grid{grid-template-columns:1fr}.modes{flex-direction:column}}</style></head><body>
 <div id="toast">📋 Copied!</div>
@@ -60,6 +61,15 @@ input,select.full{width:100%;margin:5px 0 10px}.stat{display:grid;grid-template-
 <div id="verdict" class="wait" style="margin-top:12px">PICK A TOKEN</div>
 <div id="tokenInfo" class="ind small"></div>
 <div id="holdersBox"></div>
+<div id="swapBox"><b>💱 DIRECT SWAP</b><br>
+<span class="small" id="swapWallet">Wallet not connected</span>
+<button class="copyBtn" onclick="connectSol()">👛 CONNECT PHANTOM / 【entity-OKX¦canonical_name=OKX】 SOLANA</button>
+<label>Pila SOL i-bet?</label>
+<input id="swapSol" type="number" value="0.05" step="0.01" min="0.001">
+<label>Slippage %</label>
+<select id="swapSlip" class="full"><option value="100">1%</option><option value="300" selected>3%</option><option value="1000">10% (pre-grad)</option><option value="2000">20% (risky)</option></select>
+<button class="copyBtn" style="background:#f0b90b;color:#000" onclick="doSwap()">🚀 SWAP NOW — REAL SOL</button>
+<div id="swapStatus" class="small"></div></div>
 <div id="tokenActions"></div>
 <button id="botBtn" onclick="toggleBot()">🤖 ACTIVATE BOT</button>
 <h3>Account</h3><label>Balance</label><input id="bal" type="number" value="1000">
@@ -70,8 +80,10 @@ input,select.full{width:100%;margin:5px 0 10px}.stat{display:grid;grid-template-
 <button class="buy" onclick="manual('long')">LONG</button> <button class="sell" onclick="manual('short')">SHORT</button>
 <button style="width:100%;margin-top:10px" onclick="closeNow('MANUAL')">CLOSE NOW</button>
 <h3>Bot Log</h3><div id="log" class="small"></div></section></div>
+<script src="https://unpkg.com/@solana/web3.js@latest/lib/index.iife.min.js"></script>
 <script>
 let mode='cex',cur=0,candles=[],bot=false,open=null,cooldownUntil=0,lastList=0,pumpCache={};
+let selectedMint='',solWallet=null,solPubkey='';
 let journal=JSON.parse(localStorage.getItem('astraJournal')||'[]');
 let profit=journal.reduce((s,t)=>s+t.usd,0);
 const $=id=>document.getElementById(id),PAIRS=['XBTUSD','ETHUSD','SOLUSD','XRPUSD'];
@@ -109,7 +121,7 @@ let infos=await rpc('getMultipleAccounts',[accts.map(a=>a.address),{encoding:'js
 let rows=accts.map((a,i)=>{
 let owner=infos.value[i]?.data?.parsed?.info?.owner||'unknown';
 let pct=total?a.uiAmount/total*100:0;
-return{owner,tokenAcct:a.address,amt:a.uiAmount,pct}});
+return{owner,amt:a.uiAmount,pct}});
 let top1=rows[0]?.pct||0,top10=rows.reduce((s,r)=>s+r.pct,0);
 let verdict,cls;
 if(top1>=20||top10>=60){verdict='🔴 RUG RISK — dako kaayo kupot sa usa/top10';cls='red'}
@@ -118,7 +130,7 @@ else{verdict='🟢 OK — spread ang holdings';cls='green'}
 $('holdersBox').innerHTML='<div class="holders">👥 <b>TOP 10 HOLDERS</b><br>'+
 '<b class="'+cls+'" style="font-size:14px">'+verdict+'</b><br>'+
 'Top 1: <b>'+top1.toFixed(2)+'%</b> &nbsp; Top 10 total: <b>'+top10.toFixed(2)+'%</b><br>'+
-'<span class="small">Note: pinakadako usahay bonding curve / LP pool, dili tao. Tan-awa gihapon address.</span>'+
+'<span class="small">Note: pinakadako usahay bonding curve / LP pool, dili tao.</span>'+
 rows.map((r,i)=>{
 let c=r.pct>=20?'#f6465d':r.pct>=10?'#f0b90b':'#0ecb81';
 return'<div class="holder"><b>#'+(i+1)+'</b> <span class="pct" style="color:'+c+'">'+r.pct.toFixed(2)+'%</span> '+
@@ -132,6 +144,40 @@ log('Holders top1 '+top1.toFixed(1)+'% top10 '+top10.toFixed(1)+'%');
 }catch(e){
 $('holdersBox').innerHTML='<div class="holders">👥 <b>TOP 10 HOLDERS</b><br>⚠️ RPC busy, click token again.<br>'+
 '<a class="linkBtn" target="_blank" href="https://solscan.io/token/'+mint+'#holders">Open holders sa Solscan ↗</a></div>'}}
+async function connectSol(){
+solWallet=window.phantom?.solana||window.solana||window.okxwallet?.solana;
+if(!solWallet)return alert('Install Phantom or OKX wallet boss');
+try{let r=await solWallet.connect();
+solPubkey=(r.publicKey||solWallet.publicKey).toString();
+$('swapWallet').textContent='✅ '+solPubkey.slice(0,6)+'...'+solPubkey.slice(-6);
+log('Solana wallet '+solPubkey)}catch(e){alert('Connect cancelled')}}
+async function doSwap(){
+let mint=selectedMint||$('tokenAddr').value.trim();
+if(!mint)return alert('Click / paste token una boss');
+if(!solPubkey)await connectSol();if(!solPubkey)return;
+let sol=+$('swapSol').value;if(!sol||sol<=0)return alert('Butang pila SOL');
+let slip=+$('swapSlip').value;
+$('swapStatus').textContent='Getting quote...';
+try{
+let qUrl='https://lite-api.jup.ag/swap/v1/quote?inputMint=So11111111111111111111111111111111111111112&outputMint='+mint+'&amount='+Math.floor(sol*1e9)+'&slippageBps='+slip;
+let quote=await(await fetch(qUrl)).json();
+if(!quote.outAmount)throw new Error(quote.error||'No route / dili ma-swap');
+let out=(+quote.outAmount/1e6).toLocaleString(undefined,{maximumFractionDigits:0});
+if(!confirm('REAL SWAP boss:\n\n'+sol+' SOL\n→ ~'+out+' tokens\nSlippage '+(slip/100)+'%\n\nToken:\n'+mint+'\n\nCheck sa top holders una. Padayon?')){
+$('swapStatus').textContent='Cancelled';return}
+$('swapStatus').textContent='Building transaction...';
+let sw=await(await fetch('https://lite-api.jup.ag/swap/v1/swap',{method:'POST',
+headers:{'Content-Type':'application/json'},
+body:JSON.stringify({quoteResponse:quote,userPublicKey:solPubkey,wrapAndUnwrapSol:true,dynamicComputeUnitLimit:true,prioritizationFeeLamports:'auto'})})).json();
+if(!sw.swapTransaction)throw new Error(sw.error||'Swap build failed');
+let bytes=Uint8Array.from(atob(sw.swapTransaction),c=>c.charCodeAt(0));
+let tx=solanaWeb3.VersionedTransaction.deserialize(bytes);
+$('swapStatus').textContent='Approve sa wallet...';
+let sent=await solWallet.signAndSendTransaction(tx);
+let sig=sent.signature||sent;
+$('swapStatus').innerHTML='✅ SENT! <a target="_blank" style="color:#0ecb81" href="https://solscan.io/tx/'+sig+'">Check Solscan ↗</a>';
+log('SWAP '+sol+' SOL -> '+mint+' tx '+sig);
+}catch(e){$('swapStatus').textContent='❌ '+e.message;log('Swap error '+e.message)}}
 function ema(a,n){let k=2/(n+1),e=a[0];for(let v of a)e=v*k+e*(1-k);return e}
 function rsi(a,n=14){let g=0,l=0;for(let i=a.length-n;i<a.length;i++){let d=a[i]-a[i-1];d>0?g+=d:l-=d}return l==0?100:100-100/(1+g/l)}
 function copyAddr(addr,ev){if(ev)ev.stopPropagation();
@@ -212,7 +258,7 @@ $('tokenActions').innerHTML=warn+
 <a class="linkBtn" target="_blank" href="https://pump.fun/coin/${a}">🚀 Open Pump.fun</a>
 <a class="linkBtn" target="_blank" href="https://dexscreener.com/solana/${a}">📊 DexScreener</a>
 <a class="linkBtn" target="_blank" href="https://jup.ag/swap/SOL-${a}">🪐 Buy on Jupiter${sig&&!sig.can?' — RISK NIMO':''}</a>`}
-function pickPump(mint){let c=pumpCache[mint];$('tokenAddr').value=mint;loadHolders(mint);
+function pickPump(mint){let c=pumpCache[mint];selectedMint=mint;$('tokenAddr').value=mint;loadHolders(mint);
 if(!c){showActions(mint,null);return scanToken(true)}
 let p=c.p,s=c.sig;
 $('verdict').className=s.cls=='pos'?'good':s.cls=='neg'?'bad':'wait';
@@ -237,9 +283,10 @@ ${createdStr(x.p)}
 <div class="addr">${x.it.tokenAddress}</div>
 <button class="copyBtn" onclick="copyAddr('${x.it.tokenAddress}',event)">📋 COPY ADDRESS${ok?'':' — RISK NIMO'}</button></div>`}).join('');
 }catch(e){$('scan').innerHTML='Error'}}
-function pickToken(a){$('tokenAddr').value=a;scanToken()}
+function pickToken(a){selectedMint=a;$('tokenAddr').value=a;scanToken()}
 function refreshList(){mode=='pump'?pumpList():mode=='chains'?chainsList():scanAll()}
 async function scanToken(skipHolders){let addr=$('tokenAddr').value.trim();if(addr.length<20)return alert('Paste valid');
+selectedMint=addr;
 if(pumpCache[addr]&&!skipHolders)return pickPump(addr);
 if(!skipHolders)loadHolders(addr);
 try{let j=await(await fetch('https://api.dexscreener.com/latest/dex/tokens/'+encodeURIComponent(addr))).json();

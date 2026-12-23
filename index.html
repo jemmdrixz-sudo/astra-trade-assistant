@@ -229,20 +229,23 @@ let today=journal.filter(t=>t.side=='auto'&&Date.now()-t.time<86400000);
 let dayPnl=today.reduce((a,t)=>a+(t.solBack-t.solSpent),0);
 if(dayPnl<=-0.01){log('PRO DEFENSE daily loss limit -0.01 SOL, hunong palit karon');return}
 let last3=today.slice(-3);
-if(last3.length==3&&last3.every(t=>t.solBack<t.solSpent)){
-let minsLeft=Math.ceil((1800000-(Date.now()-last3[2].time))/60000);
-if(minsLeft>0){log('PRO DEFENSE 3 losses sunod, chill '+minsLeft+'min pa');return}}
+let recovery=last3.length==3&&last3.every(t=>t.solBack<t.solSpent)&&Date.now()-last3[2].time<7200000;
+if(recovery){
+let minsLeft=Math.ceil((600000-(Date.now()-last3[2].time))/60000);
+if(minsLeft>0){log('RECOVERY chill '+minsLeft+'min pa, dayon A+ half size ra');return}
+log('RECOVERY MODE: A+ 85+ graduated liq40k+ half size ra')}
 if(burnerBal<per+0.003){log('Kulang burner balance');return}
 let cand=candidates.filter(x=>x.sig.can&&entryPass(x)&&
 !positions.some(p=>p.mint==x.p.baseToken.address)&&!inCooldown(x.p.baseToken.address)&&!(holderFail[x.p.baseToken.address]>Date.now())&&journal.filter(t=>t.mint==x.p.baseToken.address&&t.solBack<t.solSpent&&Date.now()-t.time<21600000).length<2&&
 true).sort((a,b)=>b.sc-a.sc);
-if(!cand.length){log('Walay green 75+ / naa sa cooldown timer, wait');return}
+if(recovery)cand=cand.filter(x=>x.sc>=85&&x.type=='grad'&&x.liq>=40000);
+if(!cand.length){log(recovery?'RECOVERY walay A+ 85+ grad liq40k+, chill':'Walay green 75+ / naa sa cooldown timer, wait');return}
 for(let x of cand.slice(0,3)){let mint=x.p.baseToken.address;
 try{let h=await holderStats(mint);log('Check '+x.p.baseToken.symbol+' top1 '+h.top1.toFixed(1)+'% top10 '+h.top10.toFixed(1)+'%');
 if(h.unknown||!h.rows.length||h.top10<=0){holderFail[mint]=Date.now()+300000;log('Skip '+x.p.baseToken.symbol+' holder RPC fail ('+(h.err||'unknown')+'), retry after 5min');continue}
-let strictLane=x.type=='grad'&&(x.liq<25000||x.age>360);let ok=x.type=='pre'?h.top10<85:strictLane?(h.top1<8&&h.top10<35):(h.top1<10&&h.top10<40);
+let strictLane=x.type=='grad'&&(x.liq<25000||x.age>360);let ok=x.type=='pre'?(h.top1<20&&h.top10<60):strictLane?(h.top1<8&&h.top10<35):(h.top1<10&&h.top10<40);
 if(!ok){log('Skip holders risky '+x.p.baseToken.symbol);continue}
-let size=x.sc>=88?per*1.25:x.sc>=80?per:per*0.75;log('BUY A+ '+x.platform+' '+x.p.baseToken.symbol+' '+size.toFixed(4)+' SOL score '+x.sc);
+let size=(x.sc>=88?per*1.25:x.sc>=80?per:per*0.75)*(recovery?0.5:1);log('BUY A+ '+x.platform+' '+x.p.baseToken.symbol+' '+size.toFixed(4)+' SOL score '+x.sc);
 let r=await burnerSwap(WSOL,mint,Math.floor(size*1e9),x.type=='pre'?1000:300);
 positions.push({mint,symbol:x.p.baseToken.symbol,solSpent:per,tokenRaw:+r.q.outAmount,entryPrice:+x.p.priceUsd,peakPrice:+x.p.priceUsd,peakPnl:0,peakLiq:x.p.liquidity?.usd||0,time:Date.now(),tookProfit:false,pnl:0,rugInfo:'watching...'});
 savePos();log('BOUGHT '+x.p.baseToken.symbol);refreshBurner();return}
@@ -360,5 +363,5 @@ if(!p){$('tokenInfo').innerHTML='NO PAIR<div class="addr">'+addr+'</div>';return
 $('tokenInfo').innerHTML='<b style="color:#fff">'+p.baseToken.symbol+'</b>'+created(p)+'mcap '+fmt(p.marketCap||p.fdv)+' liq '+fmt(p.liquidity?.usd||0)+' vol '+fmt(p.volume?.h24||0)+'<div class="addr">'+addr+'</div><button class="copyBtn" onclick="copyAddr(\''+addr+'\',event)">COPY ADDRESS</button>'}
 catch(e){$('tokenInfo').textContent='Error '+e.message}}
 loadBurner();pumpList();setInterval(pumpList,30000);
-log('SMART STRICT V4.5 loaded — platform diversity sources');
+log('SMART STRICT V4.6 loaded — recovery mode + pre-grad holder fix');
 </script></body></html>

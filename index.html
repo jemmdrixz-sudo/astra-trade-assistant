@@ -155,7 +155,7 @@ let positions=JSON.parse(localStorage.getItem('astraPositions')||'[]');
 let journal=JSON.parse(localStorage.getItem('astraJournal')||'[]');
 let profit=journal.reduce((s,t)=>s+t.usd,0);
 const $=id=>document.getElementById(id),PAIRS=['XBTUSD','ETHUSD','SOLUSD','XRPUSD'];
-const RPCS=['https://api.mainnet-beta.solana.com','https://solana-rpc.publicnode.com','https://rpc.ankr.com/solana'];
+const RPCS=['https://solana.drpc.org','https://api.mainnet-beta.solana.com','https://solana-rpc.publicnode.com','https://rpc.ankr.com/solana','https://solana-mainnet.g.alchemy.com/v2/demo'];
 const WSOL='So11111111111111111111111111111111111111112';
 const TR={
 "Connect Wallet":{en:"Connect Wallet",tl:"Ikonekta Wallet",bs:"Connect Wallet"},
@@ -235,10 +235,16 @@ let d=new Date(p.pairCreatedAt);
 return'<div class="created"><span class="ageBig">'+agoStr(p.pairCreatedAt)+'</span><br><b>Date Created:</b> '+
 d.toLocaleDateString('en-PH',{weekday:'short',month:'long',day:'numeric',year:'numeric'})+
 '<br><b>Time Created:</b> '+d.toLocaleTimeString('en-PH',{hour:'numeric',minute:'2-digit',second:'2-digit'})+' PH</div>'}
-async function rpc(method,params){for(let url of RPCS){try{
-let r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})});
-let j=await r.json();if(j.result!==undefined)return j.result}catch(e){}}throw new Error('RPC failed')}
-function conn(){return new solanaWeb3.Connection(RPCS[0],'confirmed')}
+async function rpc(method,params){let last='';
+for(let url of RPCS){try{
+let ctl=new AbortController();setTimeout(()=>ctl.abort(),8000);
+let r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},
+body:JSON.stringify({jsonrpc:'2.0',id:1,method,params}),signal:ctl.signal});
+let j=await r.json();if(j.result!==undefined)return j.result;
+last=(j.error&&j.error.message)||'RPC error';
+}catch(e){last=e.message}}
+throw new Error(last||'RPC failed')}
+function conn(url){return new solanaWeb3.Connection(url||RPCS[0],'confirmed')}
 function b58encode(bytes){const A='123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
 let digits=[0];for(let b of bytes){let carry=b;
 for(let i=0;i<digits.length;i++){carry+=digits[i]<<8;digits[i]=carry%58;carry=(carry/58)|0}
@@ -284,7 +290,7 @@ let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{typ
 a.download='astra-burner-backup.txt';a.click();log('Backup downloaded')}
 async function refreshBurner(){showBurner();if(!burner)return;
 try{let lam=await rpc('getBalance',[burner.publicKey.toString()]);burnerBal=lam.value/1e9;showBurner();
-log('Burner balance '+burnerBal.toFixed(4)+' SOL')}catch(e){log('Balance check failed, try again')}}
+log('Burner balance '+burnerBal.toFixed(4)+' SOL')}catch(e){log('Balance check failed: '+e.message)}}
 async function withdraw(all){
 if(!burner)return alert('Create burner una boss');
 let dest=$('mainWallet').value.trim();if(dest.length<32)return alert('Paste main wallet address boss');
@@ -303,19 +309,22 @@ $('wdStatus').innerHTML='SENT '+amt.toFixed(4)+' SOL <a target="_blank" style="c
 log('WITHDRAW '+amt.toFixed(4)+' SOL '+sig);setTimeout(refreshBurner,4000);
 }catch(e){$('wdStatus').textContent='Error: '+e.message}}
 async function holderStats(mint){
+try{
 let supply=await rpc('getTokenSupply',[mint]);let total=supply.value.uiAmount;
 let largest=await rpc('getTokenLargestAccounts',[mint]);let accts=largest.value.slice(0,10);
 let infos=await rpc('getMultipleAccounts',[accts.map(a=>a.address),{encoding:'jsonParsed'}]);
 let rows=accts.map((a,i)=>({owner:infos.value[i]?.data?.parsed?.info?.owner||'unknown',amt:a.uiAmount,pct:total?a.uiAmount/total*100:0}));
-return{rows,top1:rows[0]?.pct||0,top10:rows.reduce((s,r)=>s+r.pct,0)}}
+return{rows,top1:rows[0]?.pct||0,top10:rows.reduce((s,r)=>s+r.pct,0)};
+}catch(e){log('Holder check RPC busy, proceed green only: '+e.message);
+return{rows:[],top1:0,top10:0,unknown:true}}}
 async function loadHolders(mint){
 $('holdersBox').innerHTML='<div class="box"><b>TOP 10 HOLDERS</b><br>Loading...</div>';
-try{let h=await holderStats(mint);
+let h=await holderStats(mint);
+if(h.unknown||!h.rows.length){$('holdersBox').innerHTML='<div class="box"><b>TOP 10 HOLDERS</b><br>RPC busy. <a class="linkBtn" target="_blank" href="https://solscan.io/token/'+mint+'#holders">Solscan holders</a></div>';return}
 let verdict=h.top1>=20||h.top10>=60?'RUG RISK':h.top1>=10||h.top10>=40?'BANTAY':'OK spread';
 $('holdersBox').innerHTML='<div class="box"><b>TOP 10 HOLDERS</b><br><b>'+verdict+'</b><br>Top1 <b>'+h.top1.toFixed(2)+'%</b> Top10 <b>'+h.top10.toFixed(2)+'%</b><br><span class="small">Pinakadako usahay bonding curve/LP.</span>'+
 h.rows.map((r,i)=>{let c=r.pct>=20?'#f4212e':r.pct>=10?'#ffd400':'#00ba7c';
-return'<div class="holder"><b>#'+(i+1)+'</b> <span class="pct" style="color:'+c+'">'+r.pct.toFixed(2)+'%</span> '+Number(r.amt).toLocaleString(undefined,{maximumFractionDigits:0})+' tokens<div class="hbar"><i style="width:'+Math.min(100,r.pct)+'%;background:'+c+'"></i></div><span class="haddr">'+r.owner+'</span><br><button class="miniCopy" onclick="copyAddr(\''+r.owner+'\',event)">Copy</button> <a class="miniCopy" style="text-decoration:none" target="_blank" href="https://solscan.io/account/'+r.owner+'">Solscan</a></div>'}).join('')+'</div>';
-}catch(e){$('holdersBox').innerHTML='<div class="box">RPC busy, click again. <a class="linkBtn" target="_blank" href="https://solscan.io/token/'+mint+'#holders">Solscan holders</a></div>'}}
+return'<div class="holder"><b>#'+(i+1)+'</b> <span class="pct" style="color:'+c+'">'+r.pct.toFixed(2)+'%</span> '+Number(r.amt).toLocaleString(undefined,{maximumFractionDigits:0})+' tokens<div class="hbar"><i style="width:'+Math.min(100,r.pct)+'%;background:'+c+'"></i></div><span class="haddr">'+r.owner+'</span><br><button class="miniCopy" onclick="copyAddr(\''+r.owner+'\',event)">Copy</button> <a class="miniCopy" style="text-decoration:none" target="_blank" href="https://solscan.io/account/'+r.owner+'">Solscan</a></div>'}).join('')+'</div>'}
 async function jupQuote(input,output,amount,slip){
 let u='https://lite-api.jup.ag/swap/v1/quote?inputMint='+input+'&outputMint='+output+'&amount='+amount+'&slippageBps='+slip;
 let q=await(await fetch(u)).json();if(!q.outAmount)throw new Error(q.error||'No route');return q}
@@ -327,8 +336,14 @@ return solanaWeb3.VersionedTransaction.deserialize(Uint8Array.from(atob(sw.swapT
 async function burnerSwap(input,output,amount,slip){
 let q=await jupQuote(input,output,amount,slip);
 let tx=await jupTx(q,burner.publicKey.toString());tx.sign([burner]);
-let sig=await conn().sendRawTransaction(tx.serialize(),{skipPreflight:false});
-return{q,sig}}
+let raw=tx.serialize(),last='';
+for(let url of RPCS){try{
+let sig=await conn(url).sendRawTransaction(raw,{skipPreflight:false,maxRetries:3});
+return{q,sig};
+}catch(e){last=e.message;
+if(/already processed/i.test(last))return{q,sig:'already-processed'};
+log('Send RPC fail, try next: '+last.slice(0,80))}}
+throw new Error(last||'Send failed')}
 function renderAutoStats(){
 let el=$('autoStats');if(!el)return;
 let sells=journal.filter(t=>t.side=='auto'&&t.solBack!=null);
@@ -583,4 +598,5 @@ $('pair').onchange=load;
 async function connectWallet(){let p=window.okxwallet||window.ethereum;if(!p)return alert('Install OKX/MetaMask');
 let a=await p.request({method:'eth_requestAccounts'});$('wallet').textContent=a[0].slice(0,6)+'...'+a[0].slice(-4)}
 loadBurner();stats();applyLang(lang);load();setInterval(load,2000);setInterval(showBurner,3000);
+log('RPC FIX loaded');
 </script></body></html>

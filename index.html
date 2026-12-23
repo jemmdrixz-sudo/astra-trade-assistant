@@ -11,7 +11,7 @@ header{display:flex;align-items:center;gap:16px;padding:12px 16px;background:#12
 .buy{width:48%;background:#0ecb81;border:0;font-weight:800;padding:13px}.sell{width:48%;background:#f6465d;border:0;font-weight:800;padding:13px}
 #botBtn{width:100%;background:linear-gradient(90deg,#6c3df4,#00c2ff);border:0;font-weight:900;padding:16px;margin:12px 0;font-size:15px}
 #botBtn.on{background:linear-gradient(90deg,#f6465d,#f0b90b)}label{font-size:12px;color:#848e9c}
-input{width:100%;margin:5px 0 10px}.stat{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+input,select.full{width:100%;margin:5px 0 10px}.stat{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
 .stat div{background:#151b25;padding:9px;border-radius:10px;text-align:center;font-size:12px}.stat b{display:block;font-size:15px}
 #openInfo{font-weight:800}.ind{font-size:13px;line-height:1.85}.scanBtn{width:100%;background:#00a86b;border:0;font-weight:900;padding:13px}
 @media(max-width:1000px){.grid{grid-template-columns:1fr}.panel{min-height:auto}}</style></head><body>
@@ -34,9 +34,12 @@ input{width:100%;margin:5px 0 10px}.stat{display:grid;grid-template-columns:repe
 <div id="verdict" class="wait" style="margin-top:12px">PASTE ADDRESS TO SCAN</div>
 <div id="tokenInfo" class="ind small">Checks liquidity pool, volume, buy/sell pressure, pair age, FDV, rug patterns.</div>
 <button id="botBtn" onclick="toggleBot()">🤖 ACTIVATE BOT — DO EVERYTHING</button>
-<div class="small">Bot trades LONG or SHORT by itself. Target <b class="green">+30% profit</b> before close, with profit locks at +5 / +10 / +20%. Paper trade only.</div>
+<div class="small">Bot trades LONG or SHORT by itself. Target <b class="green">+30% PnL</b>, profit locks at +5 / +10 / +20%. Paper trade only.</div>
 <h3>Account (Paper)</h3><label>Balance USD</label><input id="bal" type="number" value="1000">
-<label>Trade Size USD</label><input id="amt" type="number" value="200">
+<label>Margin / Trade Size USD</label><input id="amt" type="number" value="200">
+<label>⚡ Leverage</label>
+<select id="lev" class="full"><option value="1">1x — no leverage</option><option value="5">5x</option><option value="10">10x</option><option value="20" selected>20x — fast</option><option value="50">50x — very risky</option><option value="100">100x — liquidation risk</option></select>
+<div class="small" id="levInfo"></div>
 <p>Balance: <b id="balance">$1000.00</b><br>Profit: <b id="profit">$0.00</b><br>Trades today: <b id="tcount">0 / 10</b></p>
 <p id="openInfo">No open trade</p>
 <button class="buy" onclick="manual('long')">BUY / LONG</button> <button class="sell" onclick="manual('short')">SELL / SHORT</button>
@@ -50,13 +53,16 @@ function money(v){return(v>=0?'+$':'-$')+Math.abs(v).toFixed(2)}
 function fmt(v){return v==null?'-':'$'+Number(v).toLocaleString(undefined,{maximumFractionDigits:0})}
 function ema(a,n){let k=2/(n+1),e=a[0];for(let v of a)e=v*k+e*(1-k);return e}
 function rsi(a,n=14){let g=0,l=0;for(let i=a.length-n;i<a.length;i++){let d=a[i]-a[i-1];d>0?g+=d:l-=d}return l==0?100:100-100/(1+g/l)}
+function levInfo(){let L=+$('lev').value,amt=+$('amt').value;
+$('levInfo').innerHTML='Position size <b>$'+(amt*L).toLocaleString()+'</b> | +30% target needs only <b class="green">+'+(30/L).toFixed(2)+'%</b> price move | Liquidation at <b class="red">-'+(100/L).toFixed(2)+'%</b> price move'}
+$('lev').onchange=levInfo;$('amt').oninput=levInfo;
 async function scanToken(){let addr=$('tokenAddr').value.trim();
 if(addr.length<20)return alert('Paste a valid token contract address first');
 $('verdict').className='wait';$('verdict').textContent='SCANNING POOL...';
 try{let j=await(await fetch('https://api.dexscreener.com/latest/dex/tokens/'+encodeURIComponent(addr))).json();
 let pairs=(j.pairs||[]).sort((a,b)=>(b.liquidity?.usd||0)-(a.liquidity?.usd||0));
 if(!pairs.length){$('verdict').className='bad';$('verdict').textContent='🔴 NEGATIVE — NO POOL FOUND';
-$('tokenInfo').innerHTML='<b class="red">No liquidity pool. High scam / dead token risk. Do not buy.</b>';tokenVerdict='bad';return}
+$('tokenInfo').innerHTML='<b class="red">No liquidity pool. High scam risk. Do not buy.</b>';tokenVerdict='bad';return}
 let p=pairs[0],liq=p.liquidity?.usd||0,vol24=p.volume?.h24||0,buys=p.txns?.h24?.buys||0,sells=p.txns?.h24?.sells||0;
 let ch24=p.priceChange?.h24||0,ch1=p.priceChange?.h1||0,fdv=p.fdv||0;
 let ageH=p.pairCreatedAt?(Date.now()-p.pairCreatedAt)/36e5:9999,buyRatio=(buys+sells)?buys/(buys+sells)*100:50;
@@ -78,7 +84,7 @@ $('verdict').textContent=(cls=='good'?'🟢 POSITIVE — HAS POTENTIAL':cls=='wa
 $('tokenInfo').innerHTML=`<b>${p.baseToken?.name} (${p.baseToken?.symbol})</b> ${p.chainId} / ${p.dexId}<br>Price $${p.priceUsd} | 1h ${ch1.toFixed(1)}% | 24h ${ch24.toFixed(1)}%<br>`+
 `Liquidity <b>${fmt(liq)}</b> | Volume 24h ${fmt(vol24)}<br>Buys/Sells <b class="green">${buys}</b>/<b class="red">${sells}</b> | FDV ${fmt(fdv)}<br><br>`+
 (good.length?'<span class="green">✓ '+good.join('<br>✓ ')+'</span><br>':'')+(flags.length?'<span class="red">⚠ '+flags.join('<br>⚠ ')+'</span>':'');
-log('Token '+(p.baseToken?.symbol||'')+' scan '+sc+'/100 liq '+fmt(liq));
+log('Token '+(p.baseToken?.symbol||'')+' scan '+sc+'/100');
 }catch(e){$('verdict').className='bad';$('verdict').textContent='SCAN ERROR';$('tokenInfo').textContent=''+e}}
 function analyzeData(cand,price,ch){let closes=cand.map(v=>v.c),a=cand.slice(-30);
 let e9=ema(closes.slice(-40),9),e21=ema(closes.slice(-60),21),e50=ema(closes,50),R=rsi(closes);
@@ -93,13 +99,11 @@ let long=0,short=0,why=[];
 if(e9>e21){long+=20;why.push('EMA9 above EMA21')}else{short+=20;why.push('EMA9 below EMA21')}
 if(price>e50){long+=15;why.push('Price above EMA50')}else{short+=15;why.push('Price below EMA50')}
 if(macd>0){long+=15;why.push('MACD bullish')}else{short+=15;why.push('MACD bearish')}
-if(R<30){long+=20;why.push('RSI oversold '+R.toFixed(0)+', bounce zone')}
-else if(R>70){short+=20;why.push('RSI overbought '+R.toFixed(0))}
+if(R<30){long+=20;why.push('RSI oversold bounce zone')}else if(R>70){short+=20;why.push('RSI overbought')}
 else if(R>=50){long+=10;why.push('RSI healthy')}else{short+=10;why.push('RSI weak')}
 if(mom>0){long+=15;why.push('Momentum up')}else{short+=15;why.push('Momentum down')}
 if(volNow>volAvg){if(mom>0)long+=15;else short+=15;why.push('Volume confirms')}else why.push('Weak volume');
 let direction=long>=short?'long':'short',sc=Math.max(long,short);
-// FIXED risky: only truly wild now, not old chart range
 let risky=atrPct>2.5||Math.abs(ch)>15;
 return{score:sc,long,short,direction,risky,why,R,e9,e21,e50,macd,bbU,bbL,hi,lo,fib382,fib5,fib618,atr,atrPct}}
 async function fetchPair(p){let t=await(await fetch('https://api.kraken.com/0/public/Ticker?pair='+p)).json(),d=t.result[Object.keys(t.result)[0]];
@@ -123,8 +127,7 @@ $('sDir').style.color=dir=='LONG'?'#0ecb81':'#f6465d';$('sBest').textContent=bes
 $('ind').innerHTML=`EMA 9 ${an.e9.toFixed(2)}<br>EMA 21 ${an.e21.toFixed(2)}<br>EMA 50 ${an.e50.toFixed(2)}<br>`+
 `RSI 14 <b>${an.R.toFixed(1)}</b><br>MACD ${an.macd.toFixed(2)}<br>Bollinger Upper ${an.bbU.toFixed(2)}<br>Bollinger Lower ${an.bbL.toFixed(2)}<br>`+
 `<span class="yellow">Fib 0.382 ${an.fib382.toFixed(2)}</span><br><span class="yellow">Fib 0.500 ${an.fib5.toFixed(2)}</span><br><span class="yellow">Fib 0.618 ${an.fib618.toFixed(2)}</span><br>`+
-`Support ${an.lo.toFixed(2)}<br>Resistance ${an.hi.toFixed(2)}<br>ATR ${an.atr.toFixed(2)} (${an.atrPct.toFixed(2)}%)<br>`+
-`Long score ${an.long} | Short score ${an.short}`;
+`Support ${an.lo.toFixed(2)}<br>Resistance ${an.hi.toFixed(2)}<br>ATR ${an.atr.toFixed(2)} (${an.atrPct.toFixed(2)}%)<br>Long ${an.long} | Short ${an.short}`;
 draw();
 let b=await(await fetch('https://api.kraken.com/0/public/Depth?pair='+$('pair').value+'&count=8')).json(),bk=b.result[Object.keys(b.result)[0]];
 $('asks').innerHTML=bk.asks.slice().reverse().map(a=>'<div class="row red"><span>'+(+a[0]).toFixed(2)+'</span><span>'+(+a[1]).toFixed(4)+'</span></div>').join('');
@@ -146,36 +149,44 @@ let best=results[0];
 if(bot&&!open&&best&&!best.an.risky&&best.an.score>=60){
 if(best.p!=$('pair').value){$('pair').value=best.p;log('Bot switched to '+best.p)}
 openTrade(best.an.direction,best.price,best.an,best.p)}
-else if(bot&&!open)log('Bot waiting, best score '+(best?best.an.score:0)+'/100 need 60')}
+else if(bot&&!open)log('Bot waiting, best score '+(best?best.an.score:0)+'/100')}
 function openTrade(side,price,an,pairName){
 if(tradesToday>=10)return log('Max 10 trades today');
-let slPct=Math.min(4,Math.max(1.5,an.atrPct*2));
-open={s:side,entry:price,amt:+$('amt').value,tp:TARGET,sl:slPct,peak:0,pair:pairName};tradesToday++;
+let L=+$('lev').value;
+// SL in PnL terms: -20% of margin max, before liquidation
+let slPnl=Math.min(20,(100/L)*0.6*L*0.2+10);
+open={s:side,entry:price,amt:+$('amt').value,lev:L,tp:TARGET,slPnl:20,peak:0,pair:pairName};tradesToday++;
 $('tcount').textContent=tradesToday+' / 10';
-log('🤖 BOT OPEN '+side.toUpperCase()+' '+pairName+' @ $'+price.toFixed(2)+' score '+an.score+' TARGET +30% SL -'+slPct.toFixed(2)+'%')}
+let liq=side=='long'?price*(1-0.9/L):price*(1+0.9/L);
+log('🤖 BOT OPEN '+side.toUpperCase()+' '+pairName+' '+L+'x @ $'+price.toFixed(2)+' score '+an.score+' TARGET +30% PnL, liquidation ~$'+liq.toFixed(2))}
 function manual(side){if(open)return log('Trade already open');
 fetchPair($('pair').value).then(d=>openTrade(side,d.price,d.an,d.p))}
+function pnl(){let pricePct=(cur-open.entry)/open.entry*100*(open.s=='long'?1:-1);
+return{pricePct,pnlPct:pricePct*open.lev,usd:open.amt*pricePct*open.lev/100}}
 function check(){if(!open)return;
 if(open.pair!=$('pair').value){$('pair').value=open.pair;return}
-let p=(cur-open.entry)/open.entry*100*(open.s=='long'?1:-1),usd=open.amt*p/100;
-open.peak=Math.max(open.peak,p);
+let r=pnl();open.peak=Math.max(open.peak,r.pnlPct);
 let lock=open.peak>=20?12:open.peak>=10?5:open.peak>=5?0:-999;
-$('openInfo').innerHTML='OPEN '+open.s.toUpperCase()+' '+open.pair+' @ $'+open.entry.toFixed(2)+
-'<br>PnL '+(p>=0?'+':'')+p.toFixed(2)+'% ('+money(usd)+')<br>Target +30% | Peak +'+open.peak.toFixed(2)+'%'+(lock>-999?' | Locked +'+lock+'%':'')+' | SL -'+open.sl.toFixed(2)+'%';
-$('openInfo').style.color=p>0?'#0ecb81':p<0?'#f6465d':'#eaecef';
-if(p>=TARGET)closeNow('🎯 TARGET +30% HIT');
-else if(p<=-open.sl)closeNow('STOP LOSS');
-else if(lock>-999&&p<=lock)closeNow('PROFIT LOCK +'+lock+'%')}
-function closeNow(why){if(!open)return;
-let p=(cur-open.entry)/open.entry*100*(open.s=='long'?1:-1),usd=open.amt*p/100;
-profit+=usd;log('CLOSE '+why+' '+p.toFixed(2)+'% '+money(usd));open=null;
+let liq=open.s=='long'?open.entry*(1-0.9/open.lev):open.entry*(1+0.9/open.lev);
+$('openInfo').innerHTML='OPEN '+open.s.toUpperCase()+' '+open.pair+' <b>'+open.lev+'x</b> @ $'+open.entry.toFixed(2)+
+'<br>PnL '+(r.pnlPct>=0?'+':'')+r.pnlPct.toFixed(2)+'% ('+money(r.usd)+')'+
+'<br>Price move '+(r.pricePct>=0?'+':'')+r.pricePct.toFixed(3)+'% | Target +30% PnL'+
+'<br>Peak +'+open.peak.toFixed(2)+'%'+(lock>-999?' | Locked +'+lock+'%':'')+
+'<br><span class="red">Liquidation ~$'+liq.toFixed(2)+'</span>';
+$('openInfo').style.color=r.pnlPct>0?'#0ecb81':r.pnlPct<0?'#f6465d':'#eaecef';
+if(r.pnlPct>=TARGET)closeNow('🎯 TARGET +30% PnL HIT');
+else if(r.pnlPct<=-90)closeNow('💀 LIQUIDATED');
+else if(r.pnlPct<=-open.slPnl)closeNow('STOP LOSS -20% PnL');
+else if(lock>-999&&r.pnlPct<=lock)closeNow('PROFIT LOCK +'+lock+'%')}
+function closeNow(why){if(!open)return;let r=pnl();
+profit+=r.usd;log('CLOSE '+why+' '+r.pnlPct.toFixed(2)+'% '+money(r.usd));open=null;
 $('profit').textContent=money(profit);$('profit').style.color=profit>=0?'#0ecb81':'#f6465d';
 $('balance').textContent='$'+(+$('bal').value+profit).toFixed(2);
 $('openInfo').textContent='No open trade';$('openInfo').style.color='#848e9c'}
 function toggleBot(){bot=!bot;
 $('botBtn').textContent=bot?'🛑 BOT ACTIVE — TAP TO STOP':'🤖 ACTIVATE BOT — DO EVERYTHING';
 $('botBtn').className=bot?'on':'';
-log(bot?'Bot ACTIVATED. It will trade by itself at score 60+, target +30%.':'Bot STOPPED');
+log(bot?'Bot ACTIVATED '+$('lev').value+'x leverage, target +30% PnL':'Bot STOPPED');
 if(bot){lastScan=0;load()}}
 $('pair').onchange=load;
 async function connectWallet(){let p=window.okxwallet||window.ethereum;if(!p)return alert('Install OKX Wallet or MetaMask first');
@@ -184,5 +195,5 @@ $('wallet').textContent=a[0].slice(0,6)+'...'+a[0].slice(-4);
 let n={'0x1':'Ethereum','0x38':'BNB Chain','0x89':'Polygon','0xa4b1':'Arbitrum','0x2105':'Base','0xa86a':'Avalanche'};
 $('net').innerHTML='Network: <b>'+(n[id]||id)+'</b><br>Recommended: Base / Arbitrum / Solana';
 if(p.on)p.on('chainChanged',()=>location.reload())}
-load();setInterval(load,3000);
+levInfo();load();setInterval(load,3000);
 </script></body></html>

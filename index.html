@@ -1,18 +1,18 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Astra Trade</title>
 <style>*{box-sizing:border-box}body{margin:0;background:#0a0d12;color:#eaecef;font-family:Inter,Arial}
-header{height:56px;display:flex;align-items:center;gap:18px;padding:0 16px;background:#12161e;border-bottom:1px solid #1e2530}
+header{height:56px;display:flex;align-items:center;gap:18px;padding:0 16px;background:#12161e;border-bottom:1px solid #1e2530;flex-wrap:wrap}
 .logo{font-weight:800;font-size:18px}.logo span{color:#00e5a0}select,button,input{background:#1a2029;color:#fff;border:1px solid #2a3342;padding:9px 12px;border-radius:8px}
-.price{font-size:20px;font-weight:800}.small{color:#848e9c;font-size:12px}.green{color:#0ecb81}.red{color:#f6465d}
-.grid{display:grid;grid-template-columns:1fr 260px 300px;gap:1px;background:#1e2530}.panel{background:#0f131a;padding:14px;min-height:560px}
+.price{font-size:20px;font-weight:800}.small{color:#848e9c;font-size:12px}.green{color:#0ecb81}.red{color:#f6465d}.yellow{color:#f0b90b}
+.grid{display:grid;grid-template-columns:1fr 280px 300px;gap:1px;background:#1e2530}.panel{background:#0f131a;padding:14px;min-height:600px}
 #risk{text-align:center;font-weight:800;font-size:18px;padding:12px;border-radius:10px;margin-bottom:8px}
 .good{background:rgba(14,203,129,.15);color:#0ecb81;border:1px solid #0ecb81}.bad{background:rgba(246,70,93,.15);color:#f6465d;border:1px solid #f6465d}
-.wait{background:rgba(240,185,11,.12);color:#f0b90b;border:1px solid #f0b90b}canvas{width:100%;height:430px}
+.wait{background:rgba(240,185,11,.12);color:#f0b90b;border:1px solid #f0b90b}canvas{width:100%;height:400px}
 .row{display:flex;justify-content:space-between;padding:3px 0;font-family:monospace;font-size:13px}
 .buy{width:48%;background:#0ecb81;border:0;font-weight:800;padding:13px}.sell{width:48%;background:#f6465d;border:0;font-weight:800;padding:13px}
 #botBtn{width:100%;background:#6c3df4;border:0;font-weight:800;padding:13px;margin-top:12px}label{font-size:12px;color:#848e9c}
-input{width:100%;margin:5px 0 12px}.stat{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:10px 0}
-.stat div{background:#151b25;padding:10px;border-radius:10px;text-align:center}
-#openInfo{font-weight:800;font-size:14px}
+input{width:100%;margin:5px 0 12px}.stat{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+.stat div{background:#151b25;padding:9px;border-radius:10px;text-align:center;font-size:12px}.stat b{display:block;font-size:15px}
+#openInfo{font-weight:800}.ind{font-size:13px;line-height:1.9}
 @media(max-width:1000px){.grid{grid-template-columns:1fr}.panel{min-height:auto}}</style></head><body>
 <header><div class="logo">ASTRA <span>TRADE</span></div>
 <select id="pair"><option value="XBTUSD">BTC / USDT</option><option value="ETHUSD">ETH / USDT</option><option value="SOLUSD">SOL / USDT</option><option value="XRPUSD">XRP / USDT</option></select>
@@ -20,65 +20,103 @@ input{width:100%;margin:5px 0 12px}.stat{display:grid;grid-template-columns:1fr 
 <div class="small" id="net">Network: -<br>Recommended: Base / Arbitrum / Solana</div>
 <div style="margin-left:auto"><button onclick="connectWallet()">Connect Wallet</button> <span id="wallet" class="small"></span></div></header>
 <div class="grid">
-<section class="panel"><div id="risk" class="wait">CHECKING CHART...</div><div class="small" id="reason"></div>
-<div class="stat"><div>Trend<b id="sTrend">-</b></div><div>Volatility<b id="sVol">-</b></div><div>Signal<b id="sSig">-</b></div></div>
-<canvas id="chart" width="1000" height="430"></canvas><h3>Boom Scanner</h3><div id="scan" class="small"></div></section>
-<section class="panel"><h3>Order Book</h3><div class="row small"><span>Price</span><span>Amount</span></div><div id="asks"></div><hr style="border-color:#222"><div id="bids"></div></section>
+<section class="panel"><div id="risk" class="wait">CHECKING...</div><div class="small" id="reason"></div>
+<div class="stat"><div>Bot Score<b id="sScore">-</b></div><div>RSI 14<b id="sRsi">-</b></div><div>Trend<b id="sTrend">-</b></div><div>Volatility<b id="sVol">-</b></div></div>
+<canvas id="chart" width="1000" height="400"></canvas><h3>Boom Scanner</h3><div id="scan" class="small"></div></section>
+<section class="panel"><h3>Legend Indicators</h3><div class="ind" id="ind">Loading...</div>
+<h3>Order Book</h3><div id="asks"></div><hr style="border-color:#222"><div id="bids"></div></section>
 <section class="panel"><h3>Paper Trade</h3><label>Amount USD</label><input id="amt" type="number" value="100">
 <label>Take Profit %</label><input id="tp" type="number" value="3"><label>Stop Loss %</label><input id="sl" type="number" value="1.5">
-<button class="buy" onclick="trade('long')">BUY</button> <button class="sell" onclick="trade('short')">SELL</button>
+<button class="buy" onclick="trade('long',true)">BUY</button> <button class="sell" onclick="trade('short',true)">SELL</button>
 <button id="botBtn" onclick="toggleBot()">🤖 BOT: OFF</button>
 <p>Profit: <b id="profit">$0.00</b></p><p id="openInfo">No open trade</p><div id="log" class="small"></div></section></div>
 <script>
-let cur=0,candles=[],bot=false,open=null,profit=0,goods=false;const $=id=>document.getElementById(id);
+let cur=0,candles=[],bot=false,open=null,profit=0,state='wait',score=0;const $=id=>document.getElementById(id);
 function log(m){$('log').innerHTML='<div>'+new Date().toLocaleTimeString()+' '+m+'</div>'+$('log').innerHTML}
-function money(v){return (v>=0?'+$':'-$')+Math.abs(v).toFixed(2)}
-function paintProfit(){$('profit').textContent=money(profit);$('profit').style.color=profit>0?'#0ecb81':profit<0?'#f6465d':'#eaecef'}
+function money(v){return(v>=0?'+$':'-$')+Math.abs(v).toFixed(2)}
+function ema(a,n){let k=2/(n+1),e=a[0];for(let v of a)e=v*k+e*(1-k);return e}
+function rsi(a,n=14){let g=0,l=0;for(let i=a.length-n;i<a.length;i++){let d=a[i]-a[i-1];d>0?g+=d:l-=d}return l==0?100:100-100/(1+g/l)}
 async function load(){try{let p=$('pair').value;
 let t=await(await fetch('https://api.kraken.com/0/public/Ticker?pair='+p)).json(),d=t.result[Object.keys(t.result)[0]];
-cur=+d.c[0];let ch=(cur-+d.o)/+d.o*100;$('price').textContent='$'+cur.toLocaleString(undefined,{minimumFractionDigits:2});
-$('price').style.color=ch>=0?'#0ecb81':'#f6465d';
-$('chg').innerHTML='24h <span class="'+(ch>=0?'green':'red')+'">'+ch.toFixed(2)+'%</span> High '+(+d.h[1]).toLocaleString()+' Low '+(+d.l[1]).toLocaleString();
+cur=+d.c[0];let ch=(cur-+d.o)/+d.o*100;
+$('price').textContent='$'+cur.toLocaleString(undefined,{minimumFractionDigits:2});$('price').style.color=ch>=0?'#0ecb81':'#f6465d';
+$('chg').innerHTML='24h <span class="'+(ch>=0?'green':'red')+'">'+ch.toFixed(2)+'%</span> H '+(+d.h[1]).toLocaleString()+' L '+(+d.l[1]).toLocaleString();
 let o=await(await fetch('https://api.kraken.com/0/public/OHLC?pair='+p+'&interval=15')).json();
-let k=Object.keys(o.result).find(x=>x!='last');candles=o.result[k].slice(-90).map(c=>({o:+c[1],h:+c[2],l:+c[3],c:+c[4]}));
-draw();detect(ch);
-let b=await(await fetch('https://api.kraken.com/0/public/Depth?pair='+p+'&count=12')).json(),bk=b.result[Object.keys(b.result)[0]];
+let k=Object.keys(o.result).find(x=>x!='last');
+candles=o.result[k].slice(-120).map(c=>({o:+c[1],h:+c[2],l:+c[3],c:+c[4],v:+c[6]}));
+draw();analyze(ch);
+let b=await(await fetch('https://api.kraken.com/0/public/Depth?pair='+p+'&count=8')).json(),bk=b.result[Object.keys(b.result)[0]];
 $('asks').innerHTML=bk.asks.slice().reverse().map(a=>'<div class="row red"><span>'+(+a[0]).toFixed(2)+'</span><span>'+(+a[1]).toFixed(4)+'</span></div>').join('');
 $('bids').innerHTML=bk.bids.map(a=>'<div class="row green"><span>'+(+a[0]).toFixed(2)+'</span><span>'+(+a[1]).toFixed(4)+'</span></div>').join('');
-check();scan()}catch(e){$('reason').textContent='Live error: '+e}}
-function draw(){let x=$('chart').getContext('2d');x.clearRect(0,0,1000,430);
-x.strokeStyle='#1c2430';for(let i=1;i<6;i++){x.beginPath();x.moveTo(0,i*70);x.lineTo(1000,i*70);x.stroke()}
-let hi=Math.max(...candles.map(v=>v.h)),lo=Math.min(...candles.map(v=>v.l)),w=1000/candles.length;
-candles.forEach((v,i)=>{let y=p=>415-(p-lo)/(hi-lo)*400;x.strokeStyle=x.fillStyle=v.c>=v.o?'#0ecb81':'#f6465d';
-x.beginPath();x.moveTo(i*w+w/2,y(v.h));x.lineTo(i*w+w/2,y(v.l));x.stroke();x.fillRect(i*w+1,y(Math.max(v.o,v.c)),w-2,Math.max(2,Math.abs(y(v.o)-y(v.c))))})}
-function detect(ch){let a=candles.slice(-20),avg=a.reduce((s,v)=>s+v.c,0)/20;
-let vol=Math.max(...a.map(v=>v.h))/Math.min(...a.map(v=>v.l))-1,trend=(a[19].c-a[0].c)/a[0].c*100;
-goods=cur>avg&&trend>0.2&&vol<0.04;let risky=vol>=0.04||trend<-0.5||Math.abs(ch)>8;
-$('risk').className=risky?'bad':goods?'good':'wait';
-$('risk').textContent=risky?'⛔ RISKY — AYAW TRADE':goods?'✅ GOODS — PWEDE MO TRADE':'⚠️ WAIT — WALA PAY KLARO';
-$('sTrend').textContent=' '+trend.toFixed(2)+'%';$('sTrend').style.color=trend>=0?'#0ecb81':'#f6465d';
-$('sVol').textContent=' '+(vol*100).toFixed(2)+'%';$('sSig').textContent=risky?' NO TRADE':goods?' BUY':' WAIT';
-$('reason').textContent='Price is '+(cur>avg?'above':'below')+' average. Bot will '+(risky?'block trades.':goods?'allow trades.':'wait.');
-if(bot&&goods&&!open)trade('long')}
+check();scan()}catch(e){$('reason').textContent='Error '+e}}
+function draw(){let x=$('chart').getContext('2d');x.clearRect(0,0,1000,400);
+let hi=Math.max(...candles.map(v=>v.h)),lo=Math.min(...candles.map(v=>v.l)),w=1000/candles.length,y=p=>390-(p-lo)/(hi-lo)*380;
+x.strokeStyle='#1c2430';for(let i=1;i<6;i++){x.beginPath();x.moveTo(0,i*65);x.lineTo(1000,i*65);x.stroke()}
+// Fibonacci lines
+[.236,.382,.5,.618,.786].forEach(f=>{let p=hi-(hi-lo)*f;x.strokeStyle='rgba(240,185,11,.55)';x.setLineDash([6,5]);
+x.beginPath();x.moveTo(0,y(p));x.lineTo(1000,y(p));x.stroke();x.setLineDash([]);x.fillStyle='#f0b90b';x.fillText('Fib '+f,8,y(p)-3)});
+candles.forEach((v,i)=>{x.strokeStyle=x.fillStyle=v.c>=v.o?'#0ecb81':'#f6465d';
+x.beginPath();x.moveTo(i*w+w/2,y(v.h));x.lineTo(i*w+w/2,y(v.l));x.stroke();
+x.fillRect(i*w+1,y(Math.max(v.o,v.c)),Math.max(1,w-2),Math.max(2,Math.abs(y(v.o)-y(v.c))))})}
+function analyze(ch){let closes=candles.map(v=>v.c),a=candles.slice(-30);
+let e9=ema(closes.slice(-40),9),e21=ema(closes.slice(-60),21),e50=ema(closes,50),R=rsi(closes);
+let macd=ema(closes.slice(-60),12)-ema(closes.slice(-60),26);
+let mean=closes.slice(-20).reduce((s,v)=>s+v,0)/20;
+let sd=Math.sqrt(closes.slice(-20).reduce((s,v)=>s+(v-mean)**2,0)/20),bbU=mean+2*sd,bbL=mean-2*sd;
+let hi=Math.max(...a.map(v=>v.h)),lo=Math.min(...a.map(v=>v.l));
+let fib382=hi-(hi-lo)*.382,fib5=hi-(hi-lo)*.5,fib618=hi-(hi-lo)*.618;
+let atr=a.slice(-14).reduce((s,v)=>s+(v.h-v.l),0)/14,vol=hi/lo-1;
+let volNow=a.at(-1).v,volAvg=a.reduce((s,v)=>s+v.v,0)/a.length,trend=(a.at(-1).c-a[0].c)/a[0].c*100;
+score=0;let why=[];
+// Legend rules scoring
+if(e9>e21&&e21>e50){score+=25;why.push('EMA uptrend')}else if(e9<e21&&e21<e50)why.push('EMA downtrend');
+if(R>45&&R<65){score+=20;why.push('RSI healthy')}else if(R>=70)why.push('RSI overbought FOMO');else if(R<=30)why.push('RSI oversold');
+if(macd>0){score+=15;why.push('MACD bullish')}else why.push('MACD bearish');
+if(cur>fib618&&cur<fib382){score+=15;why.push('In Fib golden zone')}else if(cur>=hi*.995)why.push('At resistance ceiling');
+if(cur<bbU&&cur>mean){score+=10;why.push('Bollinger ok')}else if(cur>=bbU)why.push('Above Bollinger = mahal');
+if(volNow>volAvg){score+=15;why.push('Volume confirms')}else why.push('Volume weak');
+let risky=vol>=0.05||R>=75||Math.abs(ch)>10||cur>=bbU*1.005;
+state=risky?'bad':score>=70?'good':'wait';
+$('risk').className=state;
+$('risk').textContent=risky?'⛔ RISKY — AYAW TRADE':score>=70?'✅ GOODS — PWEDE MO TRADE':'⚠️ WAIT — SCORE KULANG';
+$('reason').textContent=why.join(' • ');
+$('sScore').textContent=score+'/100';$('sScore').style.color=score>=70?'#0ecb81':score>=45?'#f0b90b':'#f6465d';
+$('sRsi').textContent=R.toFixed(1);$('sRsi').style.color=R>=70?'#f6465d':R<=30?'#f0b90b':'#0ecb81';
+$('sTrend').textContent=trend.toFixed(2)+'%';$('sTrend').style.color=trend>=0?'#0ecb81':'#f6465d';
+$('sVol').textContent=(vol*100).toFixed(2)+'%';
+let cls=v=>v?'green':'red';
+$('ind').innerHTML=
+`EMA9 <b class="${cls(e9>e21)}">${e9.toFixed(2)}</b><br>EMA21 ${e21.toFixed(2)}<br>EMA50 ${e50.toFixed(2)}<br>`+
+`RSI14 <b>${R.toFixed(1)}</b> ${R>=70?'<span class="red">overbought</span>':R<=30?'<span class="yellow">oversold</span>':'<span class="green">healthy</span>'}<br>`+
+`MACD <b class="${cls(macd>0)}">${macd.toFixed(2)}</b><br>`+
+`Bollinger U ${bbU.toFixed(2)}<br>Bollinger L ${bbL.toFixed(2)}<br>`+
+`<span class="yellow">Fib 0.382 ${fib382.toFixed(2)}</span><br><span class="yellow">Fib 0.500 ${fib5.toFixed(2)}</span><br><span class="yellow">Fib 0.618 ${fib618.toFixed(2)} golden</span><br>`+
+`Support ${lo.toFixed(2)}<br>Resistance ${hi.toFixed(2)}<br>ATR ${atr.toFixed(2)}<br>`+
+`Volume <b class="${cls(volNow>volAvg)}">${volNow>volAvg?'strong':'weak'}</b>`;
+if(bot&&state=='good'&&!open)trade('long',false);
+if(bot&&open&&state=='bad')log('⚠️ Bot warning: market turned RISKY, bantay SL')}
 async function scan(){let out=[];for(let p of['XBTUSD','ETHUSD','SOLUSD','XRPUSD']){
 let t=await(await fetch('https://api.kraken.com/0/public/Ticker?pair='+p)).json(),d=t.result[Object.keys(t.result)[0]];
 let ch=(+d.c[0]-+d.o)/+d.o*100;out.push('<div class="row"><span>'+p+'</span><b class="'+(ch>0?'green':'red')+'">'+ch.toFixed(2)+'%</b></div>')}
-$('scan').innerHTML=out.join('')+'<p>Bag-ong Solana token: check liquidity ug rug risk una. Walay 100% win rate.</p>'}
-function trade(s){if(open)return log('Naa pay open trade');open={s,entry:cur,amt:+$('amt').value,tp:+$('tp').value,sl:+$('sl').value};
-$('openInfo').textContent='OPEN '+s.toUpperCase()+' @ $'+cur;$('openInfo').style.color='#eaecef';log('OPEN '+s+' @ '+cur)}
-function check(){if(!open)return;let p=(cur-open.entry)/open.entry*100*(open.s=='long'?1:-1);
-let usd=open.amt*p/100;
+$('scan').innerHTML=out.join('')+'<p class="small">Bag-ong Solana token: check liquidity/rug una. Walay 100% win rate, score ug risk management ang tinuod nga edge.</p>'}
+function trade(s,manual){if(open)return log('Naa pay open trade');
+if(state=='bad'){alert('⛔ RISKY boi! Gi-block sa bot. '+$('reason').textContent);return log('Blocked risky '+s)}
+if(manual&&state=='wait'&&!confirm('⚠️ WAIT pa, score '+score+'/100. Padayon gihapon?'))return;
+open={s,entry:cur,amt:+$('amt').value,tp:+$('tp').value,sl:+$('sl').value};
+$('openInfo').textContent='OPEN '+s.toUpperCase()+' @ $'+cur;log('OPEN '+s+' @ '+cur+' score '+score)}
+function check(){if(!open)return;let p=(cur-open.entry)/open.entry*100*(open.s=='long'?1:-1),usd=open.amt*p/100;
 $('openInfo').textContent='OPEN '+open.s.toUpperCase()+' @ $'+open.entry+' | PnL '+(p>=0?'+':'')+p.toFixed(2)+'% ('+money(usd)+')';
 $('openInfo').style.color=p>0?'#0ecb81':p<0?'#f6465d':'#eaecef';
 if(p>=open.tp||p<=-open.sl){profit+=usd;log('CLOSE '+(p>=open.tp?'TP':'SL')+' '+p.toFixed(2)+'% '+money(usd));open=null;
-paintProfit();$('openInfo').textContent='No open trade';$('openInfo').style.color='#848e9c'}}
-function toggleBot(){bot=!bot;$('botBtn').textContent=bot?'🤖 BOT: ON — watching risk':'🤖 BOT: OFF';log('Bot '+(bot?'ON':'OFF'))}
+$('profit').textContent=money(profit);$('profit').style.color=profit>=0?'#0ecb81':'#f6465d';
+$('openInfo').textContent='No open trade';$('openInfo').style.color='#848e9c'}}
+function toggleBot(){bot=!bot;$('botBtn').textContent=bot?'🤖 BOT: ON — legend mode':'🤖 BOT: OFF';log('Bot '+(bot?'ON legend mode':'OFF'))}
 $('pair').onchange=load;
-async function connectWallet(){let p=window.okxwallet||window.ethereum;if(!p)return alert('Install OKX Wallet or MetaMask extension una');
+async function connectWallet(){let p=window.okxwallet||window.ethereum;if(!p)return alert('Install OKX Wallet or MetaMask una');
 let a=await p.request({method:'eth_requestAccounts'}),id=await p.request({method:'eth_chainId'});
 $('wallet').textContent=a[0].slice(0,6)+'...'+a[0].slice(-4);
 let n={'0x1':'Ethereum','0x38':'BNB Chain','0x89':'Polygon','0xa4b1':'Arbitrum','0x2105':'Base','0xa86a':'Avalanche'};
 $('net').innerHTML='Network: <b>'+(n[id]||id)+'</b><br>Recommended: Base / Arbitrum / Solana';
 if(p.on)p.on('chainChanged',()=>location.reload())}
-load();setInterval(load,3000);paintProfit();
+load();setInterval(load,3000);
 </script></body></html>

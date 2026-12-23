@@ -20,6 +20,8 @@ input,select.full{width:100%;margin:5px 0 10px}.stat{display:grid;grid-template-
 .token.watch{border:2px solid #f0b90b}.token.neg{border:2px solid #f6465d}
 .badge{display:inline-block;font-weight:900;font-size:14px;padding:6px 12px;border-radius:8px;margin-bottom:6px}
 .badge.pos{background:#0ecb81;color:#000}.badge.watch{background:#f0b90b;color:#000}.badge.neg{background:#f6465d;color:#fff}
+.created{background:#0a0d12;border:1px solid #f0b90b;border-radius:8px;padding:8px 10px;margin:7px 0;font-size:13px;line-height:1.7}
+.created b{color:#f0b90b}.ageBig{font-size:17px;font-weight:900;color:#fff}
 .addr{word-break:break-all;background:#0a0d12;border:1px dashed #00e5a0;color:#00e5a0;padding:7px;border-radius:6px;margin:6px 0;font-size:11px;user-select:all}
 .copyBtn{background:#00a86b;border:0;font-weight:900;width:100%;padding:11px;margin-top:4px;color:#fff;border-radius:8px;cursor:pointer}
 .linkBtn{display:block;text-align:center;background:#1a2029;color:#fff;border:1px solid #2a3342;padding:10px;border-radius:8px;margin:6px 0;text-decoration:none;font-weight:800}
@@ -68,6 +70,25 @@ const $=id=>document.getElementById(id),PAIRS=['XBTUSD','ETHUSD','SOLUSD','XRPUS
 function log(m){$('log').innerHTML='<div>'+new Date().toLocaleTimeString()+' '+m+'</div>'+$('log').innerHTML}
 function money(v){return(v>=0?'+$':'-$')+Math.abs(v).toFixed(2)}
 function fmt(v){return v==null||isNaN(v)?'-':'$'+Number(v).toLocaleString(undefined,{maximumFractionDigits:0})}
+function agoStr(ts){
+let sec=Math.floor((Date.now()-ts)/1000);
+if(sec<60)return'just now';
+let min=Math.floor(sec/60);
+if(min<60)return min+(min==1?'min ago':'mins ago');
+let hr=Math.floor(min/60);
+if(hr<24)return hr+(hr==1?'hr ago':'hrs ago');
+let day=Math.floor(hr/24);
+if(day<30)return day+(day==1?'day ago':'days ago');
+let mon=Math.floor(day/30);
+if(mon<12)return mon+(mon==1?'month ago':'months ago');
+let yr=Math.floor(mon/12);
+return yr+(yr==1?'year ago':'years ago')}
+function createdStr(p){
+if(!p||!p.pairCreatedAt)return'<div class="created">⏳ <span class="ageBig">unknown</span><br>📅 <b>Date Created:</b> unknown<br>🕐 <b>Time Created:</b> unknown</div>';
+let d=new Date(p.pairCreatedAt);
+let dateStr=d.toLocaleDateString('en-PH',{weekday:'short',month:'long',day:'numeric',year:'numeric'});
+let timeStr=d.toLocaleTimeString('en-PH',{hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true});
+return'<div class="created">⏳ <span class="ageBig">'+agoStr(p.pairCreatedAt)+'</span><br>📅 <b>Date Created:</b> '+dateStr+'<br>🕐 <b>Time Created:</b> '+timeStr+' PH</div>'}
 function ema(a,n){let k=2/(n+1),e=a[0];for(let v of a)e=v*k+e*(1-k);return e}
 function rsi(a,n=14){let g=0,l=0;for(let i=a.length-n;i<a.length;i++){let d=a[i]-a[i-1];d>0?g+=d:l-=d}return l==0?100:100-100/(1+g/l)}
 function copyAddr(addr,ev){if(ev)ev.stopPropagation();
@@ -115,7 +136,7 @@ else if(prog>=25){sc+=16;why.push('curve building')}else why.push('early curve')
 if(d.vol1>=10000){sc+=25;why.push('hot vol1h')}else if(d.vol>=10000){sc+=18;why.push('vol ok')}
 else if(d.vol>=3000)sc+=8;else why.push('dead vol');
 if(d.br>=60){sc+=25;why.push('buyers '+d.br.toFixed(0)+'%')}else if(d.br>=50){sc+=15;why.push('buyers ok')}else why.push('sellers winning');
-if(d.age>=3&&d.age<=180){sc+=15;why.push(d.age.toFixed(0)+'m alive')}else if(d.age<3)why.push('just launched');else why.push('stale');
+if(d.age>=3&&d.age<=180){sc+=15;why.push('alive')}else if(d.age<3)why.push('just launched');else why.push('stale');
 let x={p,sc,why,prog,...d,type:'pre'};x.sig=signal(x);return x}
 function scoreGrad(p){let d=base(p),liq=p.liquidity?.usd||0,sc=0,why=[];
 if(liq>=100000){sc+=30;why.push('strong liq')}else if(liq>=40000){sc+=24;why.push('liq ok')}
@@ -123,7 +144,7 @@ else if(liq>=15000){sc+=14;why.push('thin liq')}else why.push('low liq');
 if(d.vol1>=20000){sc+=25;why.push('hot vol1h')}else if(d.vol>=50000){sc+=20;why.push('vol ok')}
 else if(d.vol>=10000)sc+=12;else why.push('dead vol');
 if(d.br>=58){sc+=25;why.push('buyers '+d.br.toFixed(0)+'%')}else if(d.br>=50){sc+=15;why.push('buyers ok')}else why.push('sellers winning');
-if(d.age<=360){sc+=20;why.push('fresh grad')}else if(d.age<=1440){sc+=12;why.push(d.age.toFixed(0)+'m')}else why.push('stale');
+if(d.age<=360){sc+=20;why.push('fresh grad')}else if(d.age<=1440){sc+=12;why.push('within 1d')}else why.push('stale');
 if(d.mcap&&liq&&d.mcap/liq>60){sc-=15;why.push('fdv rug')}
 let x={p,sc:Math.max(0,sc),why,prog:100,liq,...d,type:'grad'};x.sig=signal(x);return x}
 let preS=pre.map(scorePre).sort((a,b)=>b.sc-a.sc),gradS=grad.map(scoreGrad).sort((a,b)=>b.sc-a.sc);
@@ -132,7 +153,8 @@ function card(x){let a=x.p.baseToken.address,s=x.sig;
 return `<div class="token ${s.cls}" onclick="pickPump('${a}')">
 <span class="badge ${s.cls}">${s.label} ${x.sc}/100</span><br>
 <b>${x.type=='pre'?'🚀 PRE-GRAD':'🎓 GRADUATED'} ${x.p.baseToken.symbol}</b> ${x.p.baseToken.name}<br>
-mcap ${fmt(x.mcap)} ${x.type=='grad'?'liq '+fmt(x.liq)+' ':''}vol ${fmt(x.vol)} ${x.age.toFixed(0)}m
+mcap ${fmt(x.mcap)} ${x.type=='grad'?'liq '+fmt(x.liq)+' ':''}vol ${fmt(x.vol)}
+${createdStr(x.p)}
 ${x.type=='pre'?'<div class="bar"><i style="width:'+x.prog+'%"></i></div>bonding ~'+x.prog.toFixed(0)+'% | ':''}${x.why.join(', ')}
 <div class="addr">${a}</div>
 <button class="copyBtn" onclick="copyAddr('${a}',event)">
@@ -153,9 +175,9 @@ let p=c.p,s=c.sig;
 $('verdict').className=s.cls=='pos'?'good':s.cls=='neg'?'bad':'wait';
 $('verdict').textContent=s.label+' '+c.sc+'/100';
 $('tokenInfo').innerHTML='<b>'+p.baseToken.name+' ('+p.baseToken.symbol+')</b> '+(c.type=='pre'?'🚀 PRE-GRAD':'🎓 GRADUATED')+
-'<br>Price $'+p.priceUsd+'<br>Market cap '+fmt(c.mcap)+
+'<br>Price $'+p.priceUsd+createdStr(p)+'Market cap '+fmt(c.mcap)+
 (c.type=='grad'?'<br>Liquidity '+fmt(c.liq):'<br>Bonding ~'+c.prog.toFixed(1)+'%')+
-'<br>Vol '+fmt(c.vol)+' Buyers '+c.br.toFixed(0)+'% Age '+c.age.toFixed(0)+'m'+
+'<br>Vol '+fmt(c.vol)+' Buyers '+c.br.toFixed(0)+'%'+
 '<div class="addr">'+mint+'</div>'+c.why.join(', ');
 showActions(mint,s)}
 async function chainsList(){$('scan').innerHTML='Loading...';
@@ -168,6 +190,7 @@ $('scan').innerHTML=out.map(x=>{let liq=x.p.liquidity?.usd||0,vol=x.p.volume?.h2
 return `<div class="token ${ok?'pos':'neg'}" onclick="pickToken('${x.it.tokenAddress}')">
 <span class="badge ${ok?'pos':'neg'}">${ok?'🟢 POSITIVE':'🔴 NEGATIVE — RISK NIMO'}</span><br>
 <b>${x.p.baseToken?.symbol}</b> ${x.p.chainId} liq ${fmt(liq)} vol ${fmt(vol)}
+${createdStr(x.p)}
 <div class="addr">${x.it.tokenAddress}</div>
 <button class="copyBtn" onclick="copyAddr('${x.it.tokenAddress}',event)">📋 COPY ADDRESS${ok?'':' — RISK NIMO'}</button></div>`}).join('');
 }catch(e){$('scan').innerHTML='Error'}}
@@ -178,13 +201,13 @@ if(pumpCache[addr])return pickPump(addr);
 try{let j=await(await fetch('https://api.dexscreener.com/latest/dex/tokens/'+encodeURIComponent(addr))).json();
 let p=(j.pairs||[]).sort((a,b)=>(b.liquidity?.usd||0)-(a.liquidity?.usd||0))[0];
 if(!p){$('verdict').className='bad';$('verdict').textContent='🔴 NEGATIVE — NO PAIR';
-$('tokenInfo').innerHTML='<div class="addr">'+addr+'</div>';showActions(addr,{cls:'neg',can:false});return}
+$('tokenInfo').innerHTML=createdStr(null)+'<div class="addr">'+addr+'</div>';showActions(addr,{cls:'neg',can:false});return}
 let liq=p.liquidity?.usd||0,vol=p.volume?.h24||0,b=p.txns?.h24?.buys||0,s=p.txns?.h24?.sells||0;
 let br=(b+s)?b/(b+s)*100:50,ok=p.dexId=='pumpfun'?(vol>=10000&&br>=55):(liq>=40000&&vol>=10000&&br>=50);
 $('verdict').className=ok?'good':'bad';
 $('verdict').textContent=ok?'🟢 POSITIVE — PWEDE SUDLON':'🔴 NEGATIVE — RISK NIMO';
 $('tokenInfo').innerHTML='<b>'+p.baseToken.symbol+'</b> '+(p.dexId=='pumpfun'?'🚀 PRE-GRAD':'🎓 GRADUATED')+
-' mcap '+fmt(p.marketCap||p.fdv)+' liq '+fmt(liq)+' vol '+fmt(vol)+' buyers '+br.toFixed(0)+'%'+
+createdStr(p)+'mcap '+fmt(p.marketCap||p.fdv)+' liq '+fmt(liq)+' vol '+fmt(vol)+' buyers '+br.toFixed(0)+'%'+
 '<div class="addr">'+addr+'</div>';
 showActions(addr,{cls:ok?'pos':'neg',can:ok});
 }catch(e){$('verdict').textContent='ERROR'}}

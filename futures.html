@@ -1,3 +1,4 @@
+
 <!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Astra Futures Pro</title>
 <style>*{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}body{margin:0;background:#000;color:#e7e9ea}
 header{padding:16px 20px;border-bottom:1px solid #2f3336;display:flex;gap:12px;align-items:center;flex-wrap:wrap}.logo{font-size:24px;font-weight:800;color:#fff}
@@ -40,7 +41,7 @@ let k1=await klines(sym,'1h'),k15=await klines(sym,'15m');
 let c1=k1.map(x=>+x[4]),c15=k15.map(x=>+x[4]),price=c15[c15.length-1];
 let trend=ema(c1,20)>ema(c1,50)?'UP':'DOWN';
 let e20=ema(c15,20),r=rsi(c15),a=atr(k15);
-let vols=k15.map(x=>+x[5]),vNow=vols[vols.length-1],vAvg=vols.slice(-21,-1).reduce((s,v)=>s+v,0)/20;
+let vols=k15.map(x=>+x[5]),vNow=vols[vols.length-2],vAvg=vols.slice(-22,-2).reduce((s,v)=>s+v,0)/20;
 let ch1=(price-c15[c15.length-5])/c15[c15.length-5]*100;
 let side='',score=0,why=[];
 if(trend=='UP'&&price>e20){side='LONG';score+=35;why.push('1H uptrend + 15M above EMA20')}
@@ -95,5 +96,5 @@ function resetPaper(){if(!confirm('Reset paper to $10?'))return;bal=10;pos=null;
 setInterval(()=>{$('clock').textContent=new Date().toLocaleTimeString()},1000);
 setInterval(()=>{if(auto)scan()},60000);
 setInterval(()=>{if(pos)monitor()},10000);
-render();scan();log('FUTURES PRO PAPER loaded — A+ 80+ ra entry');
+render();scan();log('FUTURES PRO V2 loaded — completed-candle volume fix');
 </script></body></html>

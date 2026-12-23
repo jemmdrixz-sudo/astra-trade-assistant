@@ -36,6 +36,8 @@ label{font-size:12px;color:#848e9c}input,select.full{width:100%;margin:5px 0 10p
 #autoBtn.on{background:linear-gradient(90deg,#f6465d,#f0b90b)}
 .posCard{background:#151b25;border:1px solid #2a3342;border-radius:10px;padding:10px;margin:8px 0;font-family:monospace;font-size:12px;line-height:1.6}
 .rugOk{color:#0ecb81}.rugWarn{color:#f0b90b;font-weight:900}
+#autoStats{background:#0a0d12;border:2px solid #6c3df4;border-radius:12px;padding:12px;margin:10px 0;font-family:monospace;font-size:13px;line-height:1.9}
+#autoStats .big{font-size:22px;font-weight:900}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#0ecb81;color:#000;font-weight:900;padding:12px 22px;border-radius:10px;display:none;z-index:99}
 @media(max-width:1000px){.grid{grid-template-columns:1fr}.modes{flex-direction:column}}</style></head><body>
 <div id="toast">📋 Copied!</div>
@@ -77,6 +79,7 @@ label{font-size:12px;color:#848e9c}input,select.full{width:100%;margin:5px 0 10p
 <label>Per trade SOL (~$2)</label><input id="autoSol" type="number" value="0.013" step="0.001">
 <label>Max positions</label><input id="autoMax" type="number" value="3" min="1" max="3">
 <button id="autoBtn" onclick="toggleAuto()">🤖 ACTIVATE AUTO BOT</button>
+<div id="autoStats">🤖 AUTO BOT PnL<br><span class="small">Loading...</span></div>
 <div id="positions"></div>
 <hr style="border-color:#222"><b>💸 WITHDRAW PROFIT</b>
 <label>Imo main wallet address (Phantom/ 【entity-OKX¦canonical_name=OKX】 Solana)</label>
@@ -144,7 +147,7 @@ function showBurner(){
 $('libStatus').textContent=typeof solanaWeb3=='undefined'?'🔴 library wala load':'🟢 library OK';
 if(!burner){$('burnerAddr').textContent='No burner yet — click CREATE ubos';return}
 $('burnerAddr').textContent=burner.publicKey.toString();
-$('burnerBalTxt').textContent=burnerBal.toFixed(4)+' SOL'}
+$('burnerBalTxt').textContent=burnerBal.toFixed(4)+' SOL';renderAutoStats()}
 function loadBurner(){
 try{let s=localStorage.getItem('astraBurner');
 if(s&&typeof solanaWeb3!='undefined'){burner=solanaWeb3.Keypair.fromSecretKey(Uint8Array.from(JSON.parse(s)));
@@ -155,15 +158,14 @@ if(burner)refreshBurner();
 $('mainWallet').value=localStorage.getItem('astraMainWallet')||'';renderPositions()}
 function createBurner(){
 try{
-if(typeof solanaWeb3=='undefined')return alert('Solana library wala na-load boss.\n\nBrave lion icon → Shields DOWN → Ctrl+Shift+R, dayon try again.');
-if(burner&&!confirm('Naa na burner boss:\n'+burner.publicKey.toString()+'\n\nHimo bag-o? MAWALA access sa old kung wala ka backup private key!')){showBurner();return}
+if(typeof solanaWeb3=='undefined')return alert('Solana library wala na-load boss.\n\nBrave lion icon → Shields DOWN → Ctrl+Shift+R');
+if(burner&&!confirm('Naa na burner boss:\n'+burner.publicKey.toString()+'\n\nHimo bag-o? MAWALA access sa old kung wala backup!')){showBurner();return}
 burner=solanaWeb3.Keypair.generate();
 localStorage.setItem('astraBurner',JSON.stringify(Array.from(burner.secretKey)));
 burnerBal=0;showBurner();log('Burner created '+burner.publicKey.toString());
 alert('Burner created boss!\n\nAddress:\n'+burner.publicKey.toString()+'\n\nCopy address, padala $10 SOL ra.\nDownload backup private key dayon.');
 }catch(e){alert('Create error boss: '+e.message)}}
-function copyBurnerAddr(){if(!burner)return alert('Create burner una boss');
-copyAddr(burner.publicKey.toString())}
+function copyBurnerAddr(){if(!burner)return alert('Create burner una boss');copyAddr(burner.publicKey.toString())}
 function togglePK(){if(!burner)return alert('Create burner una boss');
 let b=$('pkBox');
 if(b.style.display=='block'){b.style.display='none';b.textContent=''}
@@ -174,10 +176,8 @@ if(!confirm('COPY PRIVATE KEY?\n\nPaste deretso sa Phantom import, ayaw i-send b
 navigator.clipboard.writeText(burnerPK()).then(()=>alert('Private key copied. Phantom: Add Wallet → Import Private Key'))}
 function downloadBackup(){if(!burner)return alert('Create burner una boss');
 let txt='ASTRA BURNER WALLET BACKUP\n\nAddress:\n'+burner.publicKey.toString()+
-'\n\nPrivate Key (Phantom import):\n'+burnerPK()+
-'\n\nWARNING: Ayaw share bisan kinsa.\n';
-let a=document.createElement('a');
-a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'}));
+'\n\nPrivate Key (Phantom import):\n'+burnerPK()+'\n\nWARNING: Ayaw share bisan kinsa.\n';
+let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'}));
 a.download='astra-burner-backup.txt';a.click();log('Backup downloaded')}
 async function refreshBurner(){showBurner();if(!burner)return;
 try{let lam=await rpc('getBalance',[burner.publicKey.toString()]);burnerBal=lam.value/1e9;showBurner();
@@ -226,10 +226,35 @@ let q=await jupQuote(input,output,amount,slip);
 let tx=await jupTx(q,burner.publicKey.toString());tx.sign([burner]);
 let sig=await conn().sendRawTransaction(tx.serialize(),{skipPreflight:false});
 return{q,sig}}
+/* AUTO PnL SUMMARY */
+function renderAutoStats(){
+let el=$('autoStats');if(!el)return;
+let sells=journal.filter(t=>t.side=='auto'&&t.solBack!=null);
+let spent=sells.reduce((s,t)=>s+(t.solSpent||0),0);
+let returned=sells.reduce((s,t)=>s+(t.solBack||0),0);
+let realized=returned-spent;
+let wins=sells.filter(t=>t.solBack>t.solSpent).length;
+let losses=sells.filter(t=>t.solBack<=t.solSpent).length;
+let openSpent=positions.reduce((s,p)=>s+p.solSpent,0);
+let openPnlSol=positions.reduce((s,p)=>s+p.solSpent*((p.pnl||0)/100),0);
+let openPct=openSpent?openPnlSol/openSpent*100:0;
+let total=realized+openPnlSol;
+function sol(v){return(v>=0?'+':'')+v.toFixed(4)+' SOL'}
+function cls(v){return v>=0?'green':'red'}
+el.innerHTML='🤖 <b>AUTO BOT PnL — naa bay agi?</b><br>'+
+'<span class="big '+cls(total)+'">'+(total>=0?'🟢 ':'🔴 ')+sol(total)+'</span><br>'+
+'✅ Realized (nahalin na): <b class="'+cls(realized)+'">'+sol(realized)+'</b><br>'+
+'📦 Open PnL: <b class="'+cls(openPnlSol)+'">'+sol(openPnlSol)+' ('+(openPct>=0?'+':'')+openPct.toFixed(1)+'%)</b><br>'+
+'💸 Spent sa sells: '+spent.toFixed(4)+' SOL<br>'+
+'💰 Returned: '+returned.toFixed(4)+' SOL<br>'+
+'🏆 Wins: <b class="green">'+wins+'</b> &nbsp; 💀 Losses: <b class="red">'+losses+'</b>'+
+(sells.length?' &nbsp; Win rate: '+(wins/sells.length*100).toFixed(0)+'%':'')+'<br>'+
+'👛 Burner balance: <b>'+burnerBal.toFixed(4)+' SOL</b><br>'+
+'📦 Open positions: '+positions.length+' ('+openSpent.toFixed(4)+' SOL sulod)'}
 function savePos(){localStorage.setItem('astraPositions',JSON.stringify(positions));renderPositions()}
-function renderPositions(){
+function renderPositions(){renderAutoStats();
 $('positions').innerHTML=positions.length?'<b>📦 Open positions ('+positions.length+') 🚨 rug radar 5s</b>'+positions.map((p,i)=>
-'<div class="posCard"><b>'+p.symbol+'</b> '+(p.pnl!=null?'<span class="'+(p.pnl>=0?'green':'red')+'">'+p.pnl.toFixed(1)+'%</span>':'')+
+'<div class="posCard"><b>'+p.symbol+'</b> '+(p.pnl!=null?'<span class="'+(p.pnl>=0?'green':'red')+'">'+(p.pnl>=0?'+':'')+p.pnl.toFixed(1)+'% ('+(p.solSpent*p.pnl/100>=0?'+':'')+(p.solSpent*p.pnl/100).toFixed(4)+' SOL)</span>':'')+
 '<br>Spent '+p.solSpent+' SOL'+(p.rugInfo?'<br><span class="'+(p.rugWarn?'rugWarn':'rugOk')+'">🚨 '+p.rugInfo+'</span>':'')+
 '<br><span class="haddr">'+p.mint+'</span><br>'+
 '<button class="miniCopy" style="background:#f6465d" onclick="sellPosition('+i+',\'MANUAL\')">SELL NOW</button></div>').join('')
@@ -307,11 +332,14 @@ try{log((emergency?'🚨 EMERGENCY SELL ':'🤖 SELL ')+p.symbol+' '+why);
 let amt=Math.floor(p.tokenRaw*frac);
 let r=await burnerSwap(p.mint,WSOL,amt,emergency?3000:1000);
 let solBack=+r.q.outAmount/1e9;
-log('✅ SOLD '+p.symbol+' ~'+solBack.toFixed(4)+' SOL tx '+r.sig);
-journal.push({pair:p.symbol,side:'auto',usd:0,why:why+' '+solBack.toFixed(4)+'SOL',time:Date.now()});
+let solSpentPart=p.solSpent*frac;
+let pnlSol=solBack-solSpentPart;
+log('✅ SOLD '+p.symbol+' ~'+solBack.toFixed(4)+' SOL PnL '+(pnlSol>=0?'+':'')+pnlSol.toFixed(4)+' tx '+r.sig);
+journal.push({pair:p.symbol,side:'auto',usd:0,solSpent:solSpentPart,solBack:solBack,pnlSol:pnlSol,
+why:why+' '+(pnlSol>=0?'🟢 +':'🔴 ')+pnlSol.toFixed(4)+'SOL',time:Date.now()});
 localStorage.setItem('astraJournal',JSON.stringify(journal));
-if(frac>=1)positions.splice(i,1);else{p.tokenRaw-=amt;p.tookProfit=true}
-savePos();refreshBurner();
+if(frac>=1)positions.splice(i,1);else{p.tokenRaw-=amt;p.solSpent-=solSpentPart;p.tookProfit=true}
+savePos();stats();refreshBurner();
 }catch(e){log('Sell fail '+p.symbol+' '+e.message+(emergency?' RETRY next 5s':''))}}
 async function connectSol(){solWallet=window.phantom?.solana||window.solana||window.okxwallet?.solana;
 if(!solWallet)return alert('Install Phantom/OKX');
@@ -333,8 +361,11 @@ function copyAddr(addr,ev){if(ev)ev.stopPropagation();
 navigator.clipboard.writeText(addr).then(()=>{let t=$('toast');t.style.display='block';
 t.textContent='📋 Copied '+addr.slice(0,6)+'...'+addr.slice(-6);setTimeout(()=>t.style.display='none',2000)}).catch(()=>prompt('Copy:',addr))}
 function todayCount(){let d=new Date().toDateString();return journal.filter(t=>new Date(t.time).toDateString()==d).length}
-function stats(){let w=journal.filter(t=>t.usd>0).length,n=journal.length;
-$('sWin').textContent=n?(w/n*100).toFixed(0)+'%':'-';$('stats').textContent=todayCount()+'/50';
+function stats(){renderAutoStats();
+let sells=journal.filter(t=>t.side=='auto'&&t.solBack!=null);
+let w=sells.filter(t=>t.solBack>t.solSpent).length;
+$('sWin').textContent=sells.length?(w/sells.length*100).toFixed(0)+'%':'-';
+$('stats').textContent=todayCount()+'/50';
 $('profit').textContent=money(profit);$('balance').textContent='$'+(+$('bal').value+profit).toFixed(2);
 $('journal').innerHTML=journal.slice(-8).reverse().map(t=>'<div class="row"><span>'+t.pair+'</span><span>'+(t.why||money(t.usd))+'</span></div>').join('')||'No trades'}
 function setMode(m){mode=m;['cex','pump','chains'].forEach(x=>$('m-'+x).className='mode'+(x==m?' on':''));

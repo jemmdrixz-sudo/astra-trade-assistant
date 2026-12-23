@@ -3,29 +3,26 @@
 header{display:flex;align-items:center;gap:14px;padding:12px 16px;background:#12161e;border-bottom:1px solid #1e2530;flex-wrap:wrap}
 .logo{font-weight:800;font-size:18px}.logo span{color:#00e5a0}select,button,input{background:#1a2029;color:#fff;border:1px solid #2a3342;padding:9px 12px;border-radius:8px;cursor:pointer}
 .price{font-size:20px;font-weight:800}.small{color:#848e9c;font-size:12px}.green{color:#0ecb81}.red{color:#f6465d}
-.grid{display:grid;grid-template-columns:1fr 300px 360px;gap:1px;background:#1e2530}.panel{background:#0f131a;padding:14px;min-height:640px}
+.grid{display:grid;grid-template-columns:1fr 300px 380px;gap:1px;background:#1e2530}.panel{background:#0f131a;padding:14px;min-height:640px}
 #risk,#verdict{text-align:center;font-weight:900;font-size:17px;padding:14px;border-radius:10px;margin-bottom:8px}
 .good{background:rgba(14,203,129,.18);color:#0ecb81;border:2px solid #0ecb81}.bad{background:rgba(246,70,93,.18);color:#f6465d;border:2px solid #f6465d}
 .wait{background:rgba(240,185,11,.14);color:#f0b90b;border:2px solid #f0b90b}canvas{width:100%;height:320px}
 .row{display:flex;justify-content:space-between;padding:4px 0;font-family:monospace;font-size:12px}
 .mode{flex:1;padding:13px;font-weight:900}.mode.on{background:#00a86b}.modes{display:flex;gap:8px;margin-bottom:10px}
 .buy{width:48%;background:#0ecb81;border:0;font-weight:800;padding:13px}.sell{width:48%;background:#f6465d;border:0;font-weight:800;padding:13px}
-#botBtn{width:100%;background:linear-gradient(90deg,#6c3df4,#00c2ff);border:0;font-weight:900;padding:16px;margin:12px 0}
-#botBtn.on{background:linear-gradient(90deg,#f6465d,#f0b90b)}label{font-size:12px;color:#848e9c}
-input,select.full{width:100%;margin:5px 0 10px}.stat{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+label{font-size:12px;color:#848e9c}input,select.full{width:100%;margin:5px 0 10px}
+.stat{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
 .stat div{background:#151b25;padding:9px;border-radius:10px;text-align:center;font-size:12px}.stat b{display:block;font-size:15px}
 .ind{font-size:13px;line-height:1.85}.scanBtn{width:100%;background:#00a86b;border:0;font-weight:900;padding:13px}
 .token{width:100%;margin:8px 0;font-family:monospace;font-size:12px;line-height:1.6;background:#151b25;border-radius:12px;padding:12px;cursor:pointer}
-.token.pos{border:2px solid #0ecb81;box-shadow:0 0 14px rgba(14,203,129,.35)}
-.token.watch{border:2px solid #f0b90b}.token.neg{border:2px solid #f6465d}
+.token.pos{border:2px solid #0ecb81}.token.watch{border:2px solid #f0b90b}.token.neg{border:2px solid #f6465d}
 .badge{display:inline-block;font-weight:900;font-size:14px;padding:6px 12px;border-radius:8px;margin-bottom:6px}
 .badge.pos{background:#0ecb81;color:#000}.badge.watch{background:#f0b90b;color:#000}.badge.neg{background:#f6465d;color:#fff}
 .created{background:#0a0d12;border:1px solid #f0b90b;border-radius:8px;padding:8px 10px;margin:7px 0;font-size:13px;line-height:1.7}
 .created b{color:#f0b90b}.ageBig{font-size:17px;font-weight:900;color:#fff}
-.holders{background:#0a0d12;border:2px solid #6c3df4;border-radius:10px;padding:10px;margin:10px 0}
-.holder{font-family:monospace;font-size:11px;line-height:1.55;border-bottom:1px solid #1e2530;padding:7px 0}
-.holder .pct{font-size:15px;font-weight:900}
-.hbar{height:7px;background:#222;border-radius:4px;overflow:hidden;margin:3px 0}.hbar i{display:block;height:100%}
+.box{background:#0a0d12;border-radius:10px;padding:12px;margin:10px 0}
+.holders{border:2px solid #6c3df4}.holder{font-family:monospace;font-size:11px;line-height:1.55;border-bottom:1px solid #1e2530;padding:7px 0}
+.holder .pct{font-size:15px;font-weight:900}.hbar{height:7px;background:#222;border-radius:4px;overflow:hidden;margin:3px 0}.hbar i{display:block;height:100%}
 .haddr{word-break:break-all;color:#00e5a0;user-select:all}
 .miniCopy{background:#00a86b;border:0;color:#fff;font-weight:800;padding:5px 10px;border-radius:6px;cursor:pointer;margin-top:3px}
 .addr{word-break:break-all;background:#0a0d12;border:1px dashed #00e5a0;color:#00e5a0;padding:7px;border-radius:6px;margin:6px 0;font-size:11px;user-select:all}
@@ -33,7 +30,11 @@ input,select.full{width:100%;margin:5px 0 10px}.stat{display:grid;grid-template-
 .linkBtn{display:block;text-align:center;background:#1a2029;color:#fff;border:1px solid #2a3342;padding:10px;border-radius:8px;margin:6px 0;text-decoration:none;font-weight:800}
 .bar{height:8px;background:#222;border-radius:4px;overflow:hidden;margin:4px 0}.bar i{display:block;height:100%;background:linear-gradient(90deg,#f0b90b,#0ecb81)}
 .sec{font-weight:900;margin:16px 0 6px;font-size:15px}
-#swapBox{background:#0a0d12;border:2px solid #0ecb81;border-radius:10px;padding:12px;margin:10px 0}
+#swapBox{border:2px solid #0ecb81}#burnerBox{border:2px solid #f0b90b}
+#autoBtn{width:100%;border:0;font-weight:900;padding:16px;border-radius:10px;background:linear-gradient(90deg,#6c3df4,#00c2ff);color:#fff;cursor:pointer}
+#autoBtn.on{background:linear-gradient(90deg,#f6465d,#f0b90b)}
+.posCard{background:#151b25;border:1px solid #2a3342;border-radius:10px;padding:10px;margin:8px 0;font-family:monospace;font-size:12px;line-height:1.6}
+.rugOk{color:#0ecb81}.rugWarn{color:#f0b90b;font-weight:900}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#0ecb81;color:#000;font-weight:900;padding:12px 22px;border-radius:10px;display:none;z-index:99}
 @media(max-width:1000px){.grid{grid-template-columns:1fr}.modes{flex-direction:column}}</style></head><body>
 <div id="toast">📋 Copied!</div>
@@ -50,258 +51,333 @@ input,select.full{width:100%;margin:5px 0 10px}.stat{display:grid;grid-template-
 <section class="panel"><div id="risk" class="wait">CHECKING...</div>
 <div class="stat"><div>Score<b id="sScore">-</b></div><div>RSI<b id="sRsi">-</b></div><div>Direction<b id="sDir">-</b></div><div>Win Rate<b id="sWin">-</b></div></div>
 <canvas id="chart" width="1000" height="320"></canvas>
-<h3>Scanner</h3>
-<div class="small">🟢 GREEN positive &nbsp; 🟡 YELLOW watch &nbsp; 🔴 RED negative, pero ikaw magbuot</div>
-<div id="scan" class="small"></div>
-<h3>Journal</h3><div id="journal" class="small"></div></section>
+<h3>Scanner</h3><div class="small">🟢 GREEN &nbsp; 🟡 WATCH &nbsp; 🔴 NEGATIVE, ikaw magbuot</div>
+<div id="scan" class="small"></div><h3>Journal</h3><div id="journal" class="small"></div></section>
 <section class="panel"><h3>Indicators 1m</h3><div class="ind" id="ind">Loading...</div>
-<h3>Order Book</h3><div id="asks"></div><hr style="border-color:#222"><div id="bids"></div></section>
-<section class="panel"><h3>🔍 Token Scanner</h3><input id="tokenAddr" placeholder="Paste token address">
+<h3>Order Book</h3><div id="asks"></div><hr style="border-color:#222"><div id="bids"></div>
+<h3>🤖 Bot Log</h3><div id="log" class="small"></div></section>
+<section class="panel">
+<div class="box" id="burnerBox"><b>🔥 BURNER WALLET — $10 BOT</b><br>
+<span class="small">Bot ra mo-control ani. Ayaw butangi dako. 🚨 Rug radar kada 5s.</span>
+<div id="burnerInfo" class="small" style="margin:8px 0">No burner yet</div>
+<button class="copyBtn" onclick="createBurner()">➕ CREATE BURNER WALLET</button>
+<button class="copyBtn" style="background:#1a2029;border:1px solid #2a3342" onclick="refreshBurner()">🔄 CHECK BALANCE</button>
+<label>Per trade SOL (~$2)</label><input id="autoSol" type="number" value="0.013" step="0.001">
+<label>Max positions</label><input id="autoMax" type="number" value="3" min="1" max="3">
+<button id="autoBtn" onclick="toggleAuto()">🤖 ACTIVATE AUTO BOT</button>
+<div id="positions"></div>
+<hr style="border-color:#222"><b>💸 WITHDRAW PROFIT</b>
+<label>Imo main wallet address (Phantom/【entity-OKX¦canonical_name=OKX】 Solana)</label>
+<input id="mainWallet" placeholder="Paste main Solana address">
+<label>Pila SOL i-withdraw?</label><input id="wdSol" type="number" step="0.001" placeholder="0.01">
+<button class="copyBtn" style="background:#f0b90b;color:#000" onclick="withdraw(false)">💸 WITHDRAW TO MAIN WALLET</button>
+<button class="copyBtn" style="background:#f6465d" onclick="withdraw(true)">🚨 WITHDRAW ALL (keep 0.003 fee)</button>
+<div id="wdStatus" class="small"></div></div>
+<h3>🔍 Token Scanner</h3><input id="tokenAddr" placeholder="Paste token address">
 <button class="scanBtn" onclick="scanToken()">SCAN TOKEN</button>
 <div id="verdict" class="wait" style="margin-top:12px">PICK A TOKEN</div>
-<div id="tokenInfo" class="ind small"></div>
-<div id="holdersBox"></div>
-<div id="swapBox"><b>💱 DIRECT SWAP</b><br>
+<div id="tokenInfo" class="ind small"></div><div id="holdersBox"></div>
+<div class="box" id="swapBox"><b>💱 DIRECT SWAP (manual)</b><br>
 <span class="small" id="swapWallet">Wallet not connected</span>
-<button class="copyBtn" onclick="connectSol()">👛 CONNECT PHANTOM / 【entity-OKX¦canonical_name=OKX】 SOLANA</button>
-<label>Pila SOL i-bet?</label>
-<input id="swapSol" type="number" value="0.05" step="0.01" min="0.001">
-<label>Slippage %</label>
-<select id="swapSlip" class="full"><option value="100">1%</option><option value="300" selected>3%</option><option value="1000">10% (pre-grad)</option><option value="2000">20% (risky)</option></select>
+<button class="copyBtn" onclick="connectSol()">👛 CONNECT PHANTOM / OKX</button>
+<label>Pila SOL?</label><input id="swapSol" type="number" value="0.05" step="0.01">
+<label>Slippage</label><select id="swapSlip" class="full"><option value="100">1%</option><option value="300" selected>3%</option><option value="1000">10% pre-grad</option><option value="2000">20% risky</option></select>
 <button class="copyBtn" style="background:#f0b90b;color:#000" onclick="doSwap()">🚀 SWAP NOW — REAL SOL</button>
 <div id="swapStatus" class="small"></div></div>
 <div id="tokenActions"></div>
-<button id="botBtn" onclick="toggleBot()">🤖 ACTIVATE BOT</button>
-<h3>Account</h3><label>Balance</label><input id="bal" type="number" value="1000">
+<h3>Paper CEX</h3><label>Balance</label><input id="bal" type="number" value="1000">
 <label>Margin</label><input id="amt" type="number" value="200">
 <label>Leverage</label><select id="lev" class="full"><option>5</option><option>10</option><option selected>20</option><option>50</option><option>100</option></select>
 <p>Balance: <b id="balance">-</b><br>Profit: <b id="profit">-</b><br>Stats: <b id="stats">-</b></p>
 <p id="openInfo">No open trade</p>
 <button class="buy" onclick="manual('long')">LONG</button> <button class="sell" onclick="manual('short')">SHORT</button>
 <button style="width:100%;margin-top:10px" onclick="closeNow('MANUAL')">CLOSE NOW</button>
-<h3>Bot Log</h3><div id="log" class="small"></div></section></div>
+</section></div>
 <script src="https://unpkg.com/@solana/web3.js@latest/lib/index.iife.min.js"></script>
 <script>
-let mode='cex',cur=0,candles=[],bot=false,open=null,cooldownUntil=0,lastList=0,pumpCache={};
-let selectedMint='',solWallet=null,solPubkey='';
+let mode='cex',cur=0,candles=[],open=null,lastList=0,pumpCache={},candidates=[];
+let selectedMint='',solWallet=null,solPubkey='',auto=false,autoBusy=false,burner=null,burnerBal=0,rugBusy=false;
+let positions=JSON.parse(localStorage.getItem('astraPositions')||'[]');
 let journal=JSON.parse(localStorage.getItem('astraJournal')||'[]');
 let profit=journal.reduce((s,t)=>s+t.usd,0);
 const $=id=>document.getElementById(id),PAIRS=['XBTUSD','ETHUSD','SOLUSD','XRPUSD'];
 const RPCS=['https://api.mainnet-beta.solana.com','https://solana-rpc.publicnode.com','https://rpc.ankr.com/solana'];
+const WSOL='So11111111111111111111111111111111111111112';
 function log(m){$('log').innerHTML='<div>'+new Date().toLocaleTimeString()+' '+m+'</div>'+$('log').innerHTML}
 function money(v){return(v>=0?'+$':'-$')+Math.abs(v).toFixed(2)}
 function fmt(v){return v==null||isNaN(v)?'-':'$'+Number(v).toLocaleString(undefined,{maximumFractionDigits:0})}
-function agoStr(ts){let sec=Math.floor((Date.now()-ts)/1000);
-if(sec<60)return'just now';let min=Math.floor(sec/60);
-if(min<60)return min+(min==1?'min ago':'mins ago');let hr=Math.floor(min/60);
-if(hr<24)return hr+(hr==1?'hr ago':'hrs ago');let day=Math.floor(hr/24);
-if(day<30)return day+(day==1?'day ago':'days ago');let mon=Math.floor(day/30);
-if(mon<12)return mon+(mon==1?'month ago':'months ago');let yr=Math.floor(mon/12);
-return yr+(yr==1?'year ago':'years ago')}
-function createdStr(p){
-if(!p||!p.pairCreatedAt)return'<div class="created">⏳ <span class="ageBig">unknown</span><br>📅 <b>Date Created:</b> unknown<br>🕐 <b>Time Created:</b> unknown</div>';
+function agoStr(ts){let sec=Math.floor((Date.now()-ts)/1000);if(sec<60)return'just now';
+let min=Math.floor(sec/60);if(min<60)return min+(min==1?'min ago':'mins ago');
+let hr=Math.floor(min/60);if(hr<24)return hr+(hr==1?'hr ago':'hrs ago');
+let day=Math.floor(hr/24);if(day<30)return day+(day==1?'day ago':'days ago');
+let mon=Math.floor(day/30);if(mon<12)return mon+(mon==1?'month ago':'months ago');
+let yr=Math.floor(mon/12);return yr+(yr==1?'year ago':'years ago')}
+function createdStr(p){if(!p||!p.pairCreatedAt)return'<div class="created">⏳ <span class="ageBig">unknown</span></div>';
 let d=new Date(p.pairCreatedAt);
-let dateStr=d.toLocaleDateString('en-PH',{weekday:'short',month:'long',day:'numeric',year:'numeric'});
-let timeStr=d.toLocaleTimeString('en-PH',{hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true});
-return'<div class="created">⏳ <span class="ageBig">'+agoStr(p.pairCreatedAt)+'</span><br>📅 <b>Date Created:</b> '+dateStr+'<br>🕐 <b>Time Created:</b> '+timeStr+' PH</div>'}
-async function rpc(method,params){
-for(let url of RPCS){try{
-let r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},
-body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})});
-let j=await r.json();if(j.result)return j.result;
-}catch(e){}}throw new Error('RPC failed')}
-async function loadHolders(mint){
-$('holdersBox').innerHTML='<div class="holders">👥 <b>TOP 10 HOLDERS</b><br>Loading on-chain...</div>';
-try{
-let supply=await rpc('getTokenSupply',[mint]);
-let total=supply.value.uiAmount;
-let largest=await rpc('getTokenLargestAccounts',[mint]);
-let accts=largest.value.slice(0,10);
+return'<div class="created">⏳ <span class="ageBig">'+agoStr(p.pairCreatedAt)+'</span><br>📅 <b>Date Created:</b> '+
+d.toLocaleDateString('en-PH',{weekday:'short',month:'long',day:'numeric',year:'numeric'})+
+'<br>🕐 <b>Time Created:</b> '+d.toLocaleTimeString('en-PH',{hour:'numeric',minute:'2-digit',second:'2-digit'})+' PH</div>'}
+async function rpc(method,params){for(let url of RPCS){try{
+let r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})});
+let j=await r.json();if(j.result!==undefined)return j.result}catch(e){}}throw new Error('RPC failed')}
+function conn(){return new solanaWeb3.Connection(RPCS[0],'confirmed')}
+/* BURNER */
+function loadBurner(){let s=localStorage.getItem('astraBurner');
+if(s){burner=solanaWeb3.Keypair.fromSecretKey(Uint8Array.from(JSON.parse(s)));showBurner();refreshBurner()}
+$('mainWallet').value=localStorage.getItem('astraMainWallet')||'';renderPositions()}
+function createBurner(){if(burner&&!confirm('Naa na burner boss. Himo bag-o? Old mawala access kung naa pay sulod!'))return;
+burner=solanaWeb3.Keypair.generate();
+localStorage.setItem('astraBurner',JSON.stringify(Array.from(burner.secretKey)));
+showBurner();log('Burner created '+burner.publicKey.toString());
+alert('Burner created boss!\n\nCopy address, padala $10 SOL ra.')}
+function showBurner(){if(!burner)return;let a=burner.publicKey.toString();
+$('burnerInfo').innerHTML='👛 Burner address:<div class="addr">'+a+'</div>'+
+'<button class="miniCopy" onclick="copyAddr(\''+a+'\',event)">📋 Copy burner address</button> '+
+'<a class="miniCopy" style="text-decoration:none" target="_blank" href="https://solscan.io/account/'+a+'">Solscan ↗</a>'+
+'<br>Balance: <b>'+burnerBal.toFixed(4)+' SOL</b>'}
+async function refreshBurner(){if(!burner)return;
+try{let lam=await rpc('getBalance',[burner.publicKey.toString()]);burnerBal=lam.value/1e9;showBurner();
+log('Burner balance '+burnerBal.toFixed(4)+' SOL')}catch(e){log('Balance check failed')}}
+async function withdraw(all){
+if(!burner)return alert('Create burner una boss');
+let dest=$('mainWallet').value.trim();if(dest.length<32)return alert('Paste main wallet address boss');
+localStorage.setItem('astraMainWallet',dest);await refreshBurner();
+let amt=all?burnerBal-0.003:+$('wdSol').value;
+if(!amt||amt<=0)return alert('Walay ma-withdraw / butang amount');
+if(amt>burnerBal-0.002)return alert('Kulang balance, keep fee');
+if(!confirm('WITHDRAW boss:\n\n'+amt.toFixed(4)+' SOL\n→ '+dest+'\n\nPadayon?'))return;
+$('wdStatus').textContent='Sending...';
+try{let c=conn();
+let tx=new solanaWeb3.Transaction().add(solanaWeb3.SystemProgram.transfer({
+fromPubkey:burner.publicKey,toPubkey:new solanaWeb3.PublicKey(dest),lamports:Math.floor(amt*1e9)}));
+tx.feePayer=burner.publicKey;tx.recentBlockhash=(await c.getLatestBlockhash()).blockhash;
+tx.sign(burner);let sig=await c.sendRawTransaction(tx.serialize());
+$('wdStatus').innerHTML='✅ SENT '+amt.toFixed(4)+' SOL <a target="_blank" style="color:#0ecb81" href="https://solscan.io/tx/'+sig+'">Solscan ↗</a>';
+log('WITHDRAW '+amt.toFixed(4)+' SOL '+sig);setTimeout(refreshBurner,4000);
+}catch(e){$('wdStatus').textContent='❌ '+e.message}}
+/* HOLDERS */
+async function holderStats(mint){
+let supply=await rpc('getTokenSupply',[mint]);let total=supply.value.uiAmount;
+let largest=await rpc('getTokenLargestAccounts',[mint]);let accts=largest.value.slice(0,10);
 let infos=await rpc('getMultipleAccounts',[accts.map(a=>a.address),{encoding:'jsonParsed'}]);
-let rows=accts.map((a,i)=>{
-let owner=infos.value[i]?.data?.parsed?.info?.owner||'unknown';
-let pct=total?a.uiAmount/total*100:0;
-return{owner,amt:a.uiAmount,pct}});
-let top1=rows[0]?.pct||0,top10=rows.reduce((s,r)=>s+r.pct,0);
-let verdict,cls;
-if(top1>=20||top10>=60){verdict='🔴 RUG RISK — dako kaayo kupot sa usa/top10';cls='red'}
-else if(top1>=10||top10>=40){verdict='🟡 BANTAY — medyo concentrated';cls=''}
-else{verdict='🟢 OK — spread ang holdings';cls='green'}
-$('holdersBox').innerHTML='<div class="holders">👥 <b>TOP 10 HOLDERS</b><br>'+
-'<b class="'+cls+'" style="font-size:14px">'+verdict+'</b><br>'+
-'Top 1: <b>'+top1.toFixed(2)+'%</b> &nbsp; Top 10 total: <b>'+top10.toFixed(2)+'%</b><br>'+
-'<span class="small">Note: pinakadako usahay bonding curve / LP pool, dili tao.</span>'+
-rows.map((r,i)=>{
-let c=r.pct>=20?'#f6465d':r.pct>=10?'#f0b90b':'#0ecb81';
-return'<div class="holder"><b>#'+(i+1)+'</b> <span class="pct" style="color:'+c+'">'+r.pct.toFixed(2)+'%</span> '+
-Number(r.amt).toLocaleString(undefined,{maximumFractionDigits:0})+' tokens'+
-'<div class="hbar"><i style="width:'+Math.min(100,r.pct)+'%;background:'+c+'"></i></div>'+
-'👛 Wallet:<br><span class="haddr">'+r.owner+'</span><br>'+
-'<button class="miniCopy" onclick="copyAddr(\''+r.owner+'\',event)">📋 Copy wallet</button> '+
-'<a class="miniCopy" style="text-decoration:none" target="_blank" href="https://solscan.io/account/'+r.owner+'">Solscan ↗</a></div>'}).join('')+
-'</div>';
-log('Holders top1 '+top1.toFixed(1)+'% top10 '+top10.toFixed(1)+'%');
-}catch(e){
-$('holdersBox').innerHTML='<div class="holders">👥 <b>TOP 10 HOLDERS</b><br>⚠️ RPC busy, click token again.<br>'+
-'<a class="linkBtn" target="_blank" href="https://solscan.io/token/'+mint+'#holders">Open holders sa Solscan ↗</a></div>'}}
-async function connectSol(){
-solWallet=window.phantom?.solana||window.solana||window.okxwallet?.solana;
-if(!solWallet)return alert('Install Phantom or OKX wallet boss');
-try{let r=await solWallet.connect();
-solPubkey=(r.publicKey||solWallet.publicKey).toString();
-$('swapWallet').textContent='✅ '+solPubkey.slice(0,6)+'...'+solPubkey.slice(-6);
-log('Solana wallet '+solPubkey)}catch(e){alert('Connect cancelled')}}
-async function doSwap(){
-let mint=selectedMint||$('tokenAddr').value.trim();
-if(!mint)return alert('Click / paste token una boss');
-if(!solPubkey)await connectSol();if(!solPubkey)return;
-let sol=+$('swapSol').value;if(!sol||sol<=0)return alert('Butang pila SOL');
-let slip=+$('swapSlip').value;
-$('swapStatus').textContent='Getting quote...';
+let rows=accts.map((a,i)=>({owner:infos.value[i]?.data?.parsed?.info?.owner||'unknown',amt:a.uiAmount,pct:total?a.uiAmount/total*100:0}));
+return{rows,top1:rows[0]?.pct||0,top10:rows.reduce((s,r)=>s+r.pct,0)}}
+async function loadHolders(mint){
+$('holdersBox').innerHTML='<div class="box holders">👥 <b>TOP 10 HOLDERS</b><br>Loading...</div>';
+try{let h=await holderStats(mint);
+let verdict=h.top1>=20||h.top10>=60?'🔴 RUG RISK':h.top1>=10||h.top10>=40?'🟡 BANTAY':'🟢 OK spread';
+$('holdersBox').innerHTML='<div class="box holders">👥 <b>TOP 10 HOLDERS</b><br><b>'+verdict+'</b><br>Top1 <b>'+h.top1.toFixed(2)+'%</b> Top10 <b>'+h.top10.toFixed(2)+'%</b><br><span class="small">Pinakadako usahay bonding curve/LP.</span>'+
+h.rows.map((r,i)=>{let c=r.pct>=20?'#f6465d':r.pct>=10?'#f0b90b':'#0ecb81';
+return'<div class="holder"><b>#'+(i+1)+'</b> <span class="pct" style="color:'+c+'">'+r.pct.toFixed(2)+'%</span> '+Number(r.amt).toLocaleString(undefined,{maximumFractionDigits:0})+' tokens<div class="hbar"><i style="width:'+Math.min(100,r.pct)+'%;background:'+c+'"></i></div>👛<br><span class="haddr">'+r.owner+'</span><br><button class="miniCopy" onclick="copyAddr(\''+r.owner+'\',event)">📋 Copy</button> <a class="miniCopy" style="text-decoration:none" target="_blank" href="https://solscan.io/account/'+r.owner+'">Solscan ↗</a></div>'}).join('')+'</div>';
+}catch(e){$('holdersBox').innerHTML='<div class="box holders">👥 RPC busy, click again. <a class="linkBtn" target="_blank" href="https://solscan.io/token/'+mint+'#holders">Solscan holders ↗</a></div>'}}
+/* JUPITER */
+async function jupQuote(input,output,amount,slip){
+let u='https://lite-api.jup.ag/swap/v1/quote?inputMint='+input+'&outputMint='+output+'&amount='+amount+'&slippageBps='+slip;
+let q=await(await fetch(u)).json();if(!q.outAmount)throw new Error(q.error||'No route');return q}
+async function jupTx(quote,pubkey){
+let sw=await(await fetch('https://lite-api.jup.ag/swap/v1/swap',{method:'POST',headers:{'Content-Type':'application/json'},
+body:JSON.stringify({quoteResponse:quote,userPublicKey:pubkey,wrapAndUnwrapSol:true,dynamicComputeUnitLimit:true,prioritizationFeeLamports:'auto'})})).json();
+if(!sw.swapTransaction)throw new Error(sw.error||'Build failed');
+return solanaWeb3.VersionedTransaction.deserialize(Uint8Array.from(atob(sw.swapTransaction),c=>c.charCodeAt(0)))}
+async function burnerSwap(input,output,amount,slip){
+let q=await jupQuote(input,output,amount,slip);
+let tx=await jupTx(q,burner.publicKey.toString());tx.sign([burner]);
+let sig=await conn().sendRawTransaction(tx.serialize(),{skipPreflight:false});
+return{q,sig}}
+/* AUTO BOT + RUG RADAR */
+function savePos(){localStorage.setItem('astraPositions',JSON.stringify(positions));renderPositions()}
+function renderPositions(){
+$('positions').innerHTML=positions.length?'<b>📦 Open positions ('+positions.length+') 🚨 rug radar 5s</b>'+positions.map((p,i)=>
+'<div class="posCard"><b>'+p.symbol+'</b> '+(p.pnl!=null?'<span class="'+(p.pnl>=0?'green':'red')+'">'+p.pnl.toFixed(1)+'%</span>':'')+
+'<br>Spent '+p.solSpent+' SOL'+(p.rugInfo?'<br><span class="'+(p.rugWarn?'rugWarn':'rugOk')+'">🚨 '+p.rugInfo+'</span>':'')+
+'<br><span class="haddr">'+p.mint+'</span><br>'+
+'<button class="miniCopy" style="background:#f6465d" onclick="sellPosition('+i+',\'MANUAL\')">SELL NOW</button></div>').join('')
+:'<div class="small">No open auto positions</div>'}
+function toggleAuto(){
+if(!burner)return alert('Create burner + fund $10 una boss');
+auto=!auto;$('autoBtn').textContent=auto?'🛑 AUTO BOT ACTIVE — click to STOP':'🤖 ACTIVATE AUTO BOT';
+$('autoBtn').className=auto?'on':'';log(auto?'AUTO BOT ON + RUG RADAR 5s':'AUTO BOT OFF / KILL SWITCH');
+if(auto){setMode('pump');refreshBurner();setTimeout(autoTick,3000);
+window.rugTimer=setInterval(()=>{if(auto&&positions.length)monitorPositions()},5000)}
+else if(window.rugTimer)clearInterval(window.rugTimer)}
+async function autoTick(){
+if(!auto||autoBusy)return;autoBusy=true;
+try{await monitorPositions();
+if(auto&&positions.length<+$('autoMax').value)await huntBuy();
+}catch(e){log('Auto error '+e.message)}
+autoBusy=false;if(auto)setTimeout(autoTick,20000)}
+async function huntBuy(){
+await refreshBurner();let per=+$('autoSol').value;
+if(burnerBal<per+0.003){log('Auto: kulang burner balance');return}
+let cand=candidates.filter(x=>x.sig.can&&x.sc>=75&&x.age>=5&&x.age<=360&&
+!positions.some(p=>p.mint==x.p.baseToken.address)&&
+(x.type=='pre'||(x.liq>=25000))).sort((a,b)=>b.sc-a.sc);
+if(!cand.length){log('Auto: walay green 75+ candidate, wait');return}
+for(let x of cand.slice(0,3)){
+let mint=x.p.baseToken.address;
+try{let h=await holderStats(mint);
+log('Check '+x.p.baseToken.symbol+' top1 '+h.top1.toFixed(1)+'% top10 '+h.top10.toFixed(1)+'%');
+let ok=x.type=='pre'?(h.top10<85):(h.top1<10&&h.top10<40);
+if(!ok){log('Skip '+x.p.baseToken.symbol+' holders risky');continue}
+log('🤖 BUY '+x.p.baseToken.symbol+' '+per+' SOL score '+x.sc);
+let r=await burnerSwap(WSOL,mint,Math.floor(per*1e9),x.type=='pre'?1000:300);
+positions.push({mint,symbol:x.p.baseToken.symbol,solSpent:per,tokenRaw:+r.q.outAmount,
+entryPrice:+x.p.priceUsd,peakPrice:+x.p.priceUsd,
+entryLiq:x.p.liquidity?.usd||0,peakLiq:x.p.liquidity?.usd||0,
+time:Date.now(),tookProfit:false,pnl:0,rugInfo:'watching...'});
+savePos();log('✅ BOUGHT '+x.p.baseToken.symbol+' tx '+r.sig);refreshBurner();return;
+}catch(e){log('Buy fail '+x.p.baseToken.symbol+' '+e.message)}}}
+async function monitorPositions(){
+if(rugBusy)return;rugBusy=true;
 try{
-let qUrl='https://lite-api.jup.ag/swap/v1/quote?inputMint=So11111111111111111111111111111111111111112&outputMint='+mint+'&amount='+Math.floor(sol*1e9)+'&slippageBps='+slip;
-let quote=await(await fetch(qUrl)).json();
-if(!quote.outAmount)throw new Error(quote.error||'No route / dili ma-swap');
-let out=(+quote.outAmount/1e6).toLocaleString(undefined,{maximumFractionDigits:0});
-if(!confirm('REAL SWAP boss:\n\n'+sol+' SOL\n→ ~'+out+' tokens\nSlippage '+(slip/100)+'%\n\nToken:\n'+mint+'\n\nCheck sa top holders una. Padayon?')){
-$('swapStatus').textContent='Cancelled';return}
-$('swapStatus').textContent='Building transaction...';
-let sw=await(await fetch('https://lite-api.jup.ag/swap/v1/swap',{method:'POST',
-headers:{'Content-Type':'application/json'},
-body:JSON.stringify({quoteResponse:quote,userPublicKey:solPubkey,wrapAndUnwrapSol:true,dynamicComputeUnitLimit:true,prioritizationFeeLamports:'auto'})})).json();
-if(!sw.swapTransaction)throw new Error(sw.error||'Swap build failed');
-let bytes=Uint8Array.from(atob(sw.swapTransaction),c=>c.charCodeAt(0));
-let tx=solanaWeb3.VersionedTransaction.deserialize(bytes);
-$('swapStatus').textContent='Approve sa wallet...';
-let sent=await solWallet.signAndSendTransaction(tx);
-let sig=sent.signature||sent;
-$('swapStatus').innerHTML='✅ SENT! <a target="_blank" style="color:#0ecb81" href="https://solscan.io/tx/'+sig+'">Check Solscan ↗</a>';
-log('SWAP '+sol+' SOL -> '+mint+' tx '+sig);
-}catch(e){$('swapStatus').textContent='❌ '+e.message;log('Swap error '+e.message)}}
+for(let i=positions.length-1;i>=0;i--){let p=positions[i];if(!p)continue;
+try{let j=await(await fetch('https://api.dexscreener.com/latest/dex/tokens/'+p.mint)).json();
+let pair=(j.pairs||[]).sort((a,b)=>(b.liquidity?.usd||0)-(a.liquidity?.usd||0))[0];
+if(!pair){log('🚨 RUG? '+p.symbol+' pair nawala');await sellPosition(i,'🚨 RUG pair gone',1,true);continue}
+let price=+pair.priceUsd,liq=pair.liquidity?.usd||0;
+p.pnl=(price-p.entryPrice)/p.entryPrice*100;
+p.peakPrice=Math.max(p.peakPrice||p.entryPrice,price);
+p.peakLiq=Math.max(p.peakLiq||p.entryLiq||liq,liq);
+let liqDrop=p.peakLiq?(p.peakLiq-liq)/p.peakLiq*100:0;
+let priceFromPeak=p.peakPrice?(p.peakPrice-price)/p.peakPrice*100:0;
+let ch5=pair.priceChange?.m5||0;
+let b5=pair.txns?.m5?.buys||0,s5=pair.txns?.m5?.sells||0;
+let sellPct=(b5+s5)>=10?s5/(b5+s5)*100:0;
+p.rugInfo='liq '+fmt(liq)+' (-'+liqDrop.toFixed(0)+'%) 5m '+ch5.toFixed(1)+'% sellers '+sellPct.toFixed(0)+'%';
+p.rugWarn=liqDrop>=15||ch5<=-7||sellPct>=60;
+savePos();
+let rug='';
+if(liq>0&&liq<5000)rug='🚨 RUG liq ubos $5k';
+else if(liqDrop>=30)rug='🚨 RUG liquidity -'+liqDrop.toFixed(0)+'%';
+else if(ch5<=-15)rug='🚨 DUMP 5m '+ch5.toFixed(1)+'%';
+else if(sellPct>=70&&ch5<=-5)rug='🚨 SELLERS '+sellPct.toFixed(0)+'% dump';
+else if(priceFromPeak>=35)rug='🚨 CRASH -'+priceFromPeak.toFixed(0)+'% from peak';
+if(rug){log(rug+' EXIT '+p.symbol+' NOW');await sellPosition(i,rug,1,true);continue}
+let ageMin=(Date.now()-p.time)/60000;
+if(p.pnl>=100)await sellPosition(i,'🎯 +100%');
+else if(p.pnl>=30&&!p.tookProfit)await sellPosition(i,'🎯 +30% half',0.5);
+else if(p.pnl<=-20)await sellPosition(i,'🛑 -20% SL');
+else if(ageMin>=30&&Math.abs(p.pnl)<5)await sellPosition(i,'⏰ 30min no move');
+}catch(e){log('Rug check fail '+p.symbol)}}
+}catch(e){}rugBusy=false}
+async function sellPosition(i,why,frac=1,emergency=false){
+let p=positions[i];if(!p||!burner)return;
+try{log((emergency?'🚨 EMERGENCY SELL ':'🤖 SELL ')+p.symbol+' '+why);
+let amt=Math.floor(p.tokenRaw*frac);
+let r=await burnerSwap(p.mint,WSOL,amt,emergency?3000:1000);
+let solBack=+r.q.outAmount/1e9;
+log('✅ SOLD '+p.symbol+' ~'+solBack.toFixed(4)+' SOL tx '+r.sig);
+journal.push({pair:p.symbol,side:'auto',usd:0,why:why+' '+solBack.toFixed(4)+'SOL',time:Date.now()});
+localStorage.setItem('astraJournal',JSON.stringify(journal));
+if(frac>=1)positions.splice(i,1);else{p.tokenRaw-=amt;p.tookProfit=true}
+savePos();refreshBurner();
+}catch(e){log('Sell fail '+p.symbol+' '+e.message+(emergency?' RETRY next 5s':''))}}
+/* MANUAL SWAP */
+async function connectSol(){solWallet=window.phantom?.solana||window.solana||window.okxwallet?.solana;
+if(!solWallet)return alert('Install Phantom/OKX');
+try{let r=await solWallet.connect();solPubkey=(r.publicKey||solWallet.publicKey).toString();
+$('swapWallet').textContent='✅ '+solPubkey.slice(0,6)+'...'+solPubkey.slice(-6)}catch(e){alert('Cancelled')}}
+async function doSwap(){let mint=selectedMint||$('tokenAddr').value.trim();
+if(!mint)return alert('Click token una');if(!solPubkey)await connectSol();if(!solPubkey)return;
+let sol=+$('swapSol').value,slip=+$('swapSlip').value;
+try{$('swapStatus').textContent='Quote...';
+let q=await jupQuote(WSOL,mint,Math.floor(sol*1e9),slip);
+if(!confirm('REAL SWAP\n'+sol+' SOL → ~'+(+q.outAmount/1e6).toLocaleString()+' tokens\nPadayon?'))return;
+let tx=await jupTx(q,solPubkey);$('swapStatus').textContent='Approve wallet...';
+let sent=await solWallet.signAndSendTransaction(tx);let sig=sent.signature||sent;
+$('swapStatus').innerHTML='✅ <a target="_blank" style="color:#0ecb81" href="https://solscan.io/tx/'+sig+'">Solscan ↗</a>';
+}catch(e){$('swapStatus').textContent='❌ '+e.message}}
+/* SCANNER */
 function ema(a,n){let k=2/(n+1),e=a[0];for(let v of a)e=v*k+e*(1-k);return e}
 function rsi(a,n=14){let g=0,l=0;for(let i=a.length-n;i<a.length;i++){let d=a[i]-a[i-1];d>0?g+=d:l-=d}return l==0?100:100-100/(1+g/l)}
 function copyAddr(addr,ev){if(ev)ev.stopPropagation();
 navigator.clipboard.writeText(addr).then(()=>{let t=$('toast');t.style.display='block';
-t.textContent='📋 Copied '+addr.slice(0,6)+'...'+addr.slice(-6);
-setTimeout(()=>t.style.display='none',2000);log('Copied '+addr)}).catch(()=>prompt('Copy:',addr))}
+t.textContent='📋 Copied '+addr.slice(0,6)+'...'+addr.slice(-6);setTimeout(()=>t.style.display='none',2000)}).catch(()=>prompt('Copy:',addr))}
 function todayCount(){let d=new Date().toDateString();return journal.filter(t=>new Date(t.time).toDateString()==d).length}
 function stats(){let w=journal.filter(t=>t.usd>0).length,n=journal.length;
-$('sWin').textContent=n?(w/n*100).toFixed(0)+'%':'-';
-$('stats').textContent=todayCount()+'/50 | '+w+'W/'+(n-w)+'L';
-$('profit').textContent=money(profit);$('profit').style.color=profit>=0?'#0ecb81':'#f6465d';
-$('balance').textContent='$'+(+$('bal').value+profit).toFixed(2);
-$('journal').innerHTML=journal.slice(-8).reverse().map(t=>'<div class="row"><span>'+t.pair+'</span><b class="'+(t.usd>=0?'green':'red')+'">'+money(t.usd)+'</b></div>').join('')||'No trades'}
+$('sWin').textContent=n?(w/n*100).toFixed(0)+'%':'-';$('stats').textContent=todayCount()+'/50';
+$('profit').textContent=money(profit);$('balance').textContent='$'+(+$('bal').value+profit).toFixed(2);
+$('journal').innerHTML=journal.slice(-8).reverse().map(t=>'<div class="row"><span>'+t.pair+'</span><span>'+(t.why||money(t.usd))+'</span></div>').join('')||'No trades'}
 function setMode(m){mode=m;['cex','pump','chains'].forEach(x=>$('m-'+x).className='mode'+(x==m?' on':''));
-log('Mode '+m);lastList=0;refreshList()}
-function signal(x){
-let hardRed=x.why.some(w=>/sellers winning|low liq|fdv rug|dead vol|stale/.test(w));
-if(hardRed||x.sc<45)return{cls:'neg',label:'🔴 NEGATIVE — RISK NIMO',can:false};
+lastList=0;refreshList()}
+function signal(x){let hard=x.why.some(w=>/sellers winning|low liq|fdv rug|dead vol|stale/.test(w));
+if(hard||x.sc<45)return{cls:'neg',label:'🔴 NEGATIVE — RISK NIMO',can:false};
 if(x.sc>=70)return{cls:'pos',label:'🟢 POSITIVE — PWEDE SUDLON',can:true};
 return{cls:'watch',label:'🟡 WATCH — BANTAY LANG',can:false}}
-async function pumpList(){$('scan').innerHTML='Hunting Pump.fun pre-grad + graduated...';
+async function pumpList(){$('scan').innerHTML='Hunting Pump.fun...';
 let mints=new Set(),add=x=>{if(x&&x.toLowerCase().endsWith('pump'))mints.add(x)};
-for(let url of ['https://lite-api.jup.ag/tokens/v2/recent','https://lite-api.jup.ag/tokens/v2/toptrending/5m',
-'https://lite-api.jup.ag/tokens/v2/toptraded/5m','https://lite-api.jup.ag/tokens/v2/toptrending/1h']){
+for(let url of ['https://lite-api.jup.ag/tokens/v2/recent','https://lite-api.jup.ag/tokens/v2/toptrending/5m','https://lite-api.jup.ag/tokens/v2/toptraded/5m','https://lite-api.jup.ag/tokens/v2/toptrending/1h']){
 try{let j=await(await fetch(url)).json();(Array.isArray(j)?j:j.tokens||[]).forEach(t=>add(t.id||t.address||t.mint))}catch(e){}}
 for(let url of ['https://api.dexscreener.com/token-profiles/latest/v1','https://api.dexscreener.com/token-boosts/latest/v1','https://api.dexscreener.com/token-boosts/top/v1']){
 try{let j=await(await fetch(url)).json();(Array.isArray(j)?j:[]).filter(x=>x.chainId=='solana').forEach(x=>add(x.tokenAddress))}catch(e){}}
 try{let j=await(await fetch('https://api.geckoterminal.com/api/v2/networks/solana/new_pools?page=1')).json();
 (j.data||[]).forEach(p=>add((p.relationships?.base_token?.data?.id||'').replace('solana_','')))}catch(e){}
-log('Pump mints: '+mints.size);
 let list=[...mints].slice(0,90),pairs=[];
-for(let i=0;i<list.length;i+=30){
-try{let j=await(await fetch('https://api.dexscreener.com/tokens/v1/solana/'+list.slice(i,i+30).join(','))).json();
+for(let i=0;i<list.length;i+=30){try{
+let j=await(await fetch('https://api.dexscreener.com/tokens/v1/solana/'+list.slice(i,i+30).join(','))).json();
 (Array.isArray(j)?j:j.pairs||[]).forEach(p=>pairs.push(p))}catch(e){}}
 let best={};pairs.forEach(p=>{let k=p.baseToken.address+'|'+(p.dexId=='pumpfun'?'pre':'grad');
 if(!best[k]||(p.liquidity?.usd||0)>(best[k].liquidity?.usd||0))best[k]=p});
 let all=Object.values(best),pre=all.filter(p=>p.dexId=='pumpfun'),grad=all.filter(p=>p.dexId!='pumpfun');
-log('Pre-grad: '+pre.length+' Graduated: '+grad.length);
 function base(p){let b=p.txns?.h24?.buys||0,s=p.txns?.h24?.sells||0;
-return{mcap:p.marketCap||p.fdv||0,vol:p.volume?.h24||0,vol1:p.volume?.h1||0,
-br:(b+s)?b/(b+s)*100:50,age:p.pairCreatedAt?(Date.now()-p.pairCreatedAt)/60000:9999}}
+return{mcap:p.marketCap||p.fdv||0,vol:p.volume?.h24||0,vol1:p.volume?.h1||0,br:(b+s)?b/(b+s)*100:50,age:p.pairCreatedAt?(Date.now()-p.pairCreatedAt)/60000:9999}}
 function scorePre(p){let d=base(p),prog=Math.min(99,d.mcap/69000*100),sc=0,why=[];
-if(prog>=75){sc+=35;why.push('🔥 near graduation')}else if(prog>=50){sc+=28;why.push('curve heating')}
-else if(prog>=25){sc+=16;why.push('curve building')}else why.push('early curve');
-if(d.vol1>=10000){sc+=25;why.push('hot vol1h')}else if(d.vol>=10000){sc+=18;why.push('vol ok')}
-else if(d.vol>=3000)sc+=8;else why.push('dead vol');
+if(prog>=75){sc+=35;why.push('🔥 near graduation')}else if(prog>=50){sc+=28;why.push('curve heating')}else if(prog>=25){sc+=16;why.push('curve building')}else why.push('early curve');
+if(d.vol1>=10000){sc+=25;why.push('hot vol1h')}else if(d.vol>=10000){sc+=18;why.push('vol ok')}else if(d.vol>=3000)sc+=8;else why.push('dead vol');
 if(d.br>=60){sc+=25;why.push('buyers '+d.br.toFixed(0)+'%')}else if(d.br>=50){sc+=15;why.push('buyers ok')}else why.push('sellers winning');
 if(d.age>=3&&d.age<=180){sc+=15;why.push('alive')}else if(d.age<3)why.push('just launched');else why.push('stale');
 let x={p,sc,why,prog,...d,type:'pre'};x.sig=signal(x);return x}
 function scoreGrad(p){let d=base(p),liq=p.liquidity?.usd||0,sc=0,why=[];
-if(liq>=100000){sc+=30;why.push('strong liq')}else if(liq>=40000){sc+=24;why.push('liq ok')}
-else if(liq>=15000){sc+=14;why.push('thin liq')}else why.push('low liq');
-if(d.vol1>=20000){sc+=25;why.push('hot vol1h')}else if(d.vol>=50000){sc+=20;why.push('vol ok')}
-else if(d.vol>=10000)sc+=12;else why.push('dead vol');
+if(liq>=100000){sc+=30;why.push('strong liq')}else if(liq>=40000){sc+=24;why.push('liq ok')}else if(liq>=15000){sc+=14;why.push('thin liq')}else why.push('low liq');
+if(d.vol1>=20000){sc+=25;why.push('hot vol1h')}else if(d.vol>=50000){sc+=20;why.push('vol ok')}else if(d.vol>=10000)sc+=12;else why.push('dead vol');
 if(d.br>=58){sc+=25;why.push('buyers '+d.br.toFixed(0)+'%')}else if(d.br>=50){sc+=15;why.push('buyers ok')}else why.push('sellers winning');
 if(d.age<=360){sc+=20;why.push('fresh grad')}else if(d.age<=1440){sc+=12;why.push('within 1d')}else why.push('stale');
 if(d.mcap&&liq&&d.mcap/liq>60){sc-=15;why.push('fdv rug')}
 let x={p,sc:Math.max(0,sc),why,prog:100,liq,...d,type:'grad'};x.sig=signal(x);return x}
 let preS=pre.map(scorePre).sort((a,b)=>b.sc-a.sc),gradS=grad.map(scoreGrad).sort((a,b)=>b.sc-a.sc);
-[...preS,...gradS].forEach(x=>pumpCache[x.p.baseToken.address]=x);
+candidates=[...gradS,...preS];candidates.forEach(x=>pumpCache[x.p.baseToken.address]=x);
 function card(x){let a=x.p.baseToken.address,s=x.sig;
-return `<div class="token ${s.cls}" onclick="pickPump('${a}')">
-<span class="badge ${s.cls}">${s.label} ${x.sc}/100</span><br>
+return`<div class="token ${s.cls}" onclick="pickPump('${a}')"><span class="badge ${s.cls}">${s.label} ${x.sc}/100</span><br>
 <b>${x.type=='pre'?'🚀 PRE-GRAD':'🎓 GRADUATED'} ${x.p.baseToken.symbol}</b> ${x.p.baseToken.name}<br>
-mcap ${fmt(x.mcap)} ${x.type=='grad'?'liq '+fmt(x.liq)+' ':''}vol ${fmt(x.vol)}
-${createdStr(x.p)}
+mcap ${fmt(x.mcap)} ${x.type=='grad'?'liq '+fmt(x.liq)+' ':''}vol ${fmt(x.vol)}${createdStr(x.p)}
 ${x.type=='pre'?'<div class="bar"><i style="width:'+x.prog+'%"></i></div>bonding ~'+x.prog.toFixed(0)+'% | ':''}${x.why.join(', ')}
-<div class="addr">${a}</div>
-<button class="copyBtn" onclick="copyAddr('${a}',event)">
-${s.can?'📋 COPY TOKEN ADDRESS':s.cls=='neg'?'📋 COPY GIHAPON — 🔴 RISK NIMO':'📋 COPY — 🟡 BANTAY LANG'}</button></div>`}
-$('scan').innerHTML='<div class="sec">🎓 GRADUATED — naa nay liquidity</div>'+(gradS.slice(0,10).map(card).join('')||'None yet')+
-'<div class="sec">🚀 PRE-GRADUATE — bonding curve</div>'+(preS.slice(0,10).map(card).join('')||'None, refresh 20s');
-log('🟢 Green grad: '+gradS.filter(x=>x.sig.can).length+' pre: '+preS.filter(x=>x.sig.can).length)}
-function showActions(a,sig){
-let warn=sig&&!sig.can?`<div class="small" style="text-align:center;margin:6px">${sig.cls=='neg'?'🔴 Negative ni boss, pero ikaw magbuot':'🟡 Watch lang, ikaw magbuot'}</div>`:'';
-$('tokenActions').innerHTML=warn+
-`<button class="copyBtn" onclick="copyAddr('${a}',event)">📋 COPY ADDRESS${sig&&!sig.can?' — RISK NIMO':''}</button>
-<a class="linkBtn" target="_blank" href="https://pump.fun/coin/${a}">🚀 Open Pump.fun</a>
+<div class="addr">${a}</div><button class="copyBtn" onclick="copyAddr('${a}',event)">${s.can?'📋 COPY TOKEN ADDRESS':'📋 COPY GIHAPON — RISK NIMO'}</button></div>`}
+$('scan').innerHTML='<div class="sec">🎓 GRADUATED</div>'+(gradS.slice(0,10).map(card).join('')||'None')+
+'<div class="sec">🚀 PRE-GRADUATE</div>'+(preS.slice(0,10).map(card).join('')||'None');
+log('Radar green: '+candidates.filter(x=>x.sig.can).length)}
+function showActions(a){$('tokenActions').innerHTML=
+`<button class="copyBtn" onclick="copyAddr('${a}',event)">📋 COPY ADDRESS</button>
+<a class="linkBtn" target="_blank" href="https://pump.fun/coin/${a}">🚀 Pump.fun</a>
 <a class="linkBtn" target="_blank" href="https://dexscreener.com/solana/${a}">📊 DexScreener</a>
-<a class="linkBtn" target="_blank" href="https://jup.ag/swap/SOL-${a}">🪐 Buy on Jupiter${sig&&!sig.can?' — RISK NIMO':''}</a>`}
+<a class="linkBtn" target="_blank" href="https://jup.ag/swap/SOL-${a}">🪐 Jupiter</a>`}
 function pickPump(mint){let c=pumpCache[mint];selectedMint=mint;$('tokenAddr').value=mint;loadHolders(mint);
-if(!c){showActions(mint,null);return scanToken(true)}
-let p=c.p,s=c.sig;
-$('verdict').className=s.cls=='pos'?'good':s.cls=='neg'?'bad':'wait';
+if(!c){showActions(mint);return scanToken(true)}
+let p=c.p,s=c.sig;$('verdict').className=s.cls=='pos'?'good':s.cls=='neg'?'bad':'wait';
 $('verdict').textContent=s.label+' '+c.sc+'/100';
-$('tokenInfo').innerHTML='<b>'+p.baseToken.name+' ('+p.baseToken.symbol+')</b> '+(c.type=='pre'?'🚀 PRE-GRAD':'🎓 GRADUATED')+
-'<br>Price $'+p.priceUsd+createdStr(p)+'Market cap '+fmt(c.mcap)+
-(c.type=='grad'?'<br>Liquidity '+fmt(c.liq):'<br>Bonding ~'+c.prog.toFixed(1)+'%')+
-'<br>Vol '+fmt(c.vol)+' Buyers '+c.br.toFixed(0)+'%'+
-'<div class="addr">'+mint+'</div>'+c.why.join(', ');
-showActions(mint,s)}
+$('tokenInfo').innerHTML='<b>'+p.baseToken.name+' ('+p.baseToken.symbol+')</b><br>Price $'+p.priceUsd+createdStr(p)+
+'Market cap '+fmt(c.mcap)+(c.type=='grad'?'<br>Liquidity '+fmt(c.liq):'<br>Bonding ~'+c.prog.toFixed(1)+'%')+
+'<br>Vol '+fmt(c.vol)+' Buyers '+c.br.toFixed(0)+'%<div class="addr">'+mint+'</div>'+c.why.join(', ');
+showActions(mint)}
 async function chainsList(){$('scan').innerHTML='Loading...';
 try{let prof=await(await fetch('https://api.dexscreener.com/token-profiles/latest/v1')).json(),out=[];
-for(let it of (Array.isArray(prof)?prof:[]).slice(0,12)){
-try{let j=await(await fetch('https://api.dexscreener.com/latest/dex/tokens/'+it.tokenAddress)).json();
-let p=(j.pairs||[]).sort((a,b)=>(b.liquidity?.usd||0)-(a.liquidity?.usd||0))[0];
-if(p)out.push({it,p})}catch(e){}}
+for(let it of (Array.isArray(prof)?prof:[]).slice(0,12)){try{
+let j=await(await fetch('https://api.dexscreener.com/latest/dex/tokens/'+it.tokenAddress)).json();
+let p=(j.pairs||[]).sort((a,b)=>(b.liquidity?.usd||0)-(a.liquidity?.usd||0))[0];if(p)out.push({it,p})}catch(e){}}
 $('scan').innerHTML=out.map(x=>{let liq=x.p.liquidity?.usd||0,vol=x.p.volume?.h24||0,ok=liq>=40000&&vol>=10000;
-return `<div class="token ${ok?'pos':'neg'}" onclick="pickToken('${x.it.tokenAddress}')">
-<span class="badge ${ok?'pos':'neg'}">${ok?'🟢 POSITIVE':'🔴 NEGATIVE — RISK NIMO'}</span><br>
-<b>${x.p.baseToken?.symbol}</b> ${x.p.chainId} liq ${fmt(liq)} vol ${fmt(vol)}
-${createdStr(x.p)}
-<div class="addr">${x.it.tokenAddress}</div>
-<button class="copyBtn" onclick="copyAddr('${x.it.tokenAddress}',event)">📋 COPY ADDRESS${ok?'':' — RISK NIMO'}</button></div>`}).join('');
+return`<div class="token ${ok?'pos':'neg'}" onclick="pickToken('${x.it.tokenAddress}')"><span class="badge ${ok?'pos':'neg'}">${ok?'🟢 POSITIVE':'🔴 NEGATIVE'}</span><br><b>${x.p.baseToken?.symbol}</b> ${x.p.chainId} liq ${fmt(liq)} vol ${fmt(vol)}${createdStr(x.p)}<div class="addr">${x.it.tokenAddress}</div><button class="copyBtn" onclick="copyAddr('${x.it.tokenAddress}',event)">📋 COPY</button></div>`}).join('');
 }catch(e){$('scan').innerHTML='Error'}}
 function pickToken(a){selectedMint=a;$('tokenAddr').value=a;scanToken()}
 function refreshList(){mode=='pump'?pumpList():mode=='chains'?chainsList():scanAll()}
-async function scanToken(skipHolders){let addr=$('tokenAddr').value.trim();if(addr.length<20)return alert('Paste valid');
-selectedMint=addr;
-if(pumpCache[addr]&&!skipHolders)return pickPump(addr);
-if(!skipHolders)loadHolders(addr);
+async function scanToken(skip){let addr=$('tokenAddr').value.trim();if(addr.length<20)return alert('Paste valid');
+selectedMint=addr;if(pumpCache[addr]&&!skip)return pickPump(addr);if(!skip)loadHolders(addr);
 try{let j=await(await fetch('https://api.dexscreener.com/latest/dex/tokens/'+encodeURIComponent(addr))).json();
 let p=(j.pairs||[]).sort((a,b)=>(b.liquidity?.usd||0)-(a.liquidity?.usd||0))[0];
-if(!p){$('verdict').className='bad';$('verdict').textContent='🔴 NEGATIVE — NO PAIR';
-$('tokenInfo').innerHTML=createdStr(null)+'<div class="addr">'+addr+'</div>';showActions(addr,{cls:'neg',can:false});return}
+if(!p){$('verdict').className='bad';$('verdict').textContent='🔴 NO PAIR';showActions(addr);return}
 let liq=p.liquidity?.usd||0,vol=p.volume?.h24||0,b=p.txns?.h24?.buys||0,s=p.txns?.h24?.sells||0;
 let br=(b+s)?b/(b+s)*100:50,ok=p.dexId=='pumpfun'?(vol>=10000&&br>=55):(liq>=40000&&vol>=10000&&br>=50);
-$('verdict').className=ok?'good':'bad';
-$('verdict').textContent=ok?'🟢 POSITIVE — PWEDE SUDLON':'🔴 NEGATIVE — RISK NIMO';
-$('tokenInfo').innerHTML='<b>'+p.baseToken.symbol+'</b> '+(p.dexId=='pumpfun'?'🚀 PRE-GRAD':'🎓 GRADUATED')+
-createdStr(p)+'mcap '+fmt(p.marketCap||p.fdv)+' liq '+fmt(liq)+' vol '+fmt(vol)+' buyers '+br.toFixed(0)+'%'+
-'<div class="addr">'+addr+'</div>';
-showActions(addr,{cls:ok?'pos':'neg',can:ok});
-}catch(e){$('verdict').textContent='ERROR'}}
+$('verdict').className=ok?'good':'bad';$('verdict').textContent=ok?'🟢 POSITIVE':'🔴 NEGATIVE — RISK NIMO';
+$('tokenInfo').innerHTML='<b>'+p.baseToken.symbol+'</b>'+createdStr(p)+'mcap '+fmt(p.marketCap||p.fdv)+' liq '+fmt(liq)+' vol '+fmt(vol)+' buyers '+br.toFixed(0)+'%<div class="addr">'+addr+'</div>';
+showActions(addr)}catch(e){$('verdict').textContent='ERROR'}}
 function analyze(cand,price){let closes=cand.map(v=>v.c),a=cand.slice(-30);
 let e9=ema(closes.slice(-40),9),e21=ema(closes.slice(-60),21),e50=ema(closes,50),R=rsi(closes);
 let hi=Math.max(...a.map(v=>v.h)),lo=Math.min(...a.map(v=>v.l));
@@ -312,66 +388,45 @@ if(R>=50&&R<=68)long+=15;else if(R>=32&&R<50)short+=15;else if(R<32)long+=10;els
 if(mom>0.05)long+=15;else if(mom<-0.05)short+=15;
 let direction=long>=short?'long':'short';
 let chase=(direction=='short'&&(price-lo)/price*100<0.25)||(direction=='long'&&(hi-price)/price*100<0.25);
-return{score:Math.max(long,short),direction,risky:chase,chase,R,e9,e21}}
+return{score:Math.max(long,short),direction,risky:chase,R,e9,e21}}
 async function fetchPair(p){let t=await(await fetch('https://api.kraken.com/0/public/Ticker?pair='+p)).json(),d=t.result[Object.keys(t.result)[0]];
 let price=+d.c[0],ch=(price-+d.o)/+d.o*100;
 let o=await(await fetch('https://api.kraken.com/0/public/OHLC?pair='+p+'&interval=1')).json();
 let k=Object.keys(o.result).find(x=>x!='last');
 let cand=o.result[k].slice(-120).map(c=>({o:+c[1],h:+c[2],l:+c[3],c:+c[4],v:+c[6]}));
 return{p,price,ch,cand,an:analyze(cand,price)}}
-async function load(){try{let data=await fetchPair($('pair').value);
-cur=data.price;candles=data.cand;let an=data.an;
+async function load(){try{let data=await fetchPair($('pair').value);cur=data.price;candles=data.cand;let an=data.an;
 $('price').textContent='$'+cur.toLocaleString(undefined,{minimumFractionDigits:2});
 $('chg').textContent='24h '+data.ch.toFixed(2)+'%';
 let ok=mode=='cex'&&!an.risky&&an.score>=55;
 $('risk').className=mode!='cex'?'wait':ok?'good':'bad';
-$('risk').textContent=mode!='cex'?'MODE '+mode.toUpperCase():ok?'🟢 POSITIVE '+an.direction.toUpperCase()+' '+an.score:'🔴 NEGATIVE '+an.score+' — ikaw magbuot';
+$('risk').textContent=mode!='cex'?'MODE '+mode.toUpperCase():ok?'🟢 POSITIVE '+an.direction.toUpperCase()+' '+an.score:'🔴 NEGATIVE '+an.score;
 $('sScore').textContent=an.score+'/100';$('sRsi').textContent=an.R.toFixed(1);$('sDir').textContent=an.direction.toUpperCase();
-$('ind').innerHTML='EMA9 '+an.e9.toFixed(2)+'<br>EMA21 '+an.e21.toFixed(2)+'<br>RSI '+an.R.toFixed(1);
-draw();
+$('ind').innerHTML='EMA9 '+an.e9.toFixed(2)+'<br>EMA21 '+an.e21.toFixed(2)+'<br>RSI '+an.R.toFixed(1);draw();
 try{let b=await(await fetch('https://api.kraken.com/0/public/Depth?pair='+$('pair').value+'&count=8')).json(),bk=b.result[Object.keys(b.result)[0]];
 $('asks').innerHTML=bk.asks.slice().reverse().map(a=>'<div class="row red"><span>'+(+a[0]).toFixed(2)+'</span><span>'+(+a[1]).toFixed(4)+'</span></div>').join('');
 $('bids').innerHTML=bk.bids.map(a=>'<div class="row green"><span>'+(+a[0]).toFixed(2)+'</span><span>'+(+a[1]).toFixed(4)+'</span></div>').join('')}catch(e){}
-check();stats();
-if(Date.now()-lastList>20000){lastList=Date.now();refreshList()}
-}catch(e){}}
-function draw(){let x=$('chart').getContext('2d');x.clearRect(0,0,1000,320);
+check();stats();if(Date.now()-lastList>20000){lastList=Date.now();refreshList()}}catch(e){}}
+function draw(){let x=$('chart').getContext('2d');x.clearRect(0,0,1000,320);if(!candles.length)return;
 let hi=Math.max(...candles.map(v=>v.h)),lo=Math.min(...candles.map(v=>v.l)),w=1000/candles.length,y=p=>310-(p-lo)/(hi-lo)*300;
 candles.forEach((v,i)=>{x.strokeStyle=x.fillStyle=v.c>=v.o?'#0ecb81':'#f6465d';
 x.beginPath();x.moveTo(i*w+w/2,y(v.h));x.lineTo(i*w+w/2,y(v.l));x.stroke();
 x.fillRect(i*w+1,y(Math.max(v.o,v.c)),Math.max(1,w-2),Math.max(2,Math.abs(y(v.o)-y(v.c))))})}
 async function scanAll(){if(mode!='cex')return;let rs=[];
 for(let p of PAIRS){try{rs.push(await fetchPair(p))}catch(e){}}
-rs.sort((a,b)=>(b.an.risky?0:b.an.score)-(a.an.risky?0:a.an.score));
-$('scan').innerHTML=rs.map(r=>{let ok=!r.an.risky&&r.an.score>=55;
-return '<div class="row"><span>'+(ok?'🟢':'🔴')+' '+r.p+'</span><b>'+r.an.direction.toUpperCase()+' '+r.an.score+'</b></div>'}).join('');
-if(!bot||open||Date.now()<cooldownUntil||todayCount()>=50)return;
-let best=rs[0];
-if(best&&!best.an.risky&&best.an.score>=55){$('pair').value=best.p;openTrade(best.an.direction,best.price,best.p)}}
-function openTrade(side,price,pair){open={s:side,entry:price,amt:+$('amt').value,lev:+$('lev').value,peak:0,pair};log('OPEN '+side+' '+pair)}
+$('scan').innerHTML=rs.map(r=>'<div class="row"><span>'+(!r.an.risky&&r.an.score>=55?'🟢':'🔴')+' '+r.p+'</span><b>'+r.an.direction.toUpperCase()+' '+r.an.score+'</b></div>').join('')}
 function manual(side){if(mode!='cex')return alert('CEX only');
-if(!open)fetchPair($('pair').value).then(d=>{
-if((d.an.risky||d.an.score<55)&&!confirm('🔴 Negative ni boss. Sudlon gihapon?'))return;
-openTrade(side,d.price,d.p)})}
-function pnl(){let pp=(cur-open.entry)/open.entry*100*(open.s=='long'?1:-1);
-return{pnlPct:pp*open.lev,usd:open.amt*pp*open.lev/100}}
-function check(){if(!open)return;if(open.pair!=$('pair').value){$('pair').value=open.pair;return}
-let r=pnl();open.peak=Math.max(open.peak,r.pnlPct);
-let lock=open.peak>=20?12:open.peak>=10?5:open.peak>=5?0:-999;
-$('openInfo').innerHTML='OPEN '+open.s.toUpperCase()+' '+open.pair+' PnL '+r.pnlPct.toFixed(2)+'% ('+money(r.usd)+')';
-$('openInfo').style.color=r.pnlPct>0?'#0ecb81':'#f6465d';
-if(r.pnlPct>=30)closeNow('🎯 +30%');else if(r.pnlPct<=-20)closeNow('STOP LOSS');
-else if(lock>-999&&r.pnlPct<=lock)closeNow('LOCK PROFIT')}
-function closeNow(why){if(!open)return;let r=pnl();profit+=r.usd;
-journal.push({pair:open.pair,side:open.s,usd:r.usd,why,time:Date.now()});
-localStorage.setItem('astraJournal',JSON.stringify(journal));
-log('CLOSE '+why+' '+money(r.usd));open=null;
-if(r.usd<0)cooldownUntil=Date.now()+60000;$('openInfo').textContent='No open trade';stats()}
-function toggleBot(){bot=!bot;$('botBtn').textContent=bot?'🛑 BOT ACTIVE':'🤖 ACTIVATE BOT';
-$('botBtn').className=bot?'on':'';log(bot?'Bot ON '+mode:'Bot OFF');
-if(bot){lastList=0;refreshList()}}
+if(!open)fetchPair($('pair').value).then(d=>{open={s:side,entry:d.price,amt:+$('amt').value,lev:+$('lev').value,pair:d.p};log('OPEN '+side)})}
+function check(){if(!open)return;let pp=(cur-open.entry)/open.entry*100*(open.s=='long'?1:-1);
+let pnlPct=pp*open.lev,usd=open.amt*pnlPct/100;
+$('openInfo').textContent='OPEN '+open.s.toUpperCase()+' PnL '+pnlPct.toFixed(2)+'% '+money(usd);
+if(pnlPct>=30||pnlPct<=-20)closeNow(pnlPct>=30?'🎯 +30%':'SL')}
+function closeNow(why){if(!open)return;let pp=(cur-open.entry)/open.entry*100*(open.s=='long'?1:-1);
+let usd=open.amt*pp*open.lev/100;profit+=usd;
+journal.push({pair:open.pair,usd,why,time:Date.now()});localStorage.setItem('astraJournal',JSON.stringify(journal));
+open=null;$('openInfo').textContent='No open trade';stats()}
 $('pair').onchange=load;
 async function connectWallet(){let p=window.okxwallet||window.ethereum;if(!p)return alert('Install OKX/MetaMask');
 let a=await p.request({method:'eth_requestAccounts'});$('wallet').textContent=a[0].slice(0,6)+'...'+a[0].slice(-4)}
-stats();load();setInterval(load,2000);
+loadBurner();stats();load();setInterval(load,2000);
 </script></body></html>

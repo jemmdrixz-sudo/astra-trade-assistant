@@ -216,7 +216,9 @@ let today=journal.filter(t=>t.side=='auto'&&Date.now()-t.time<86400000);
 let dayPnl=today.reduce((a,t)=>a+(t.solBack-t.solSpent),0);
 if(dayPnl<=-0.01){log('PRO DEFENSE daily loss limit -0.01 SOL, hunong palit karon');return}
 let last3=today.slice(-3);
-if(last3.length==3&&last3.every(t=>t.solBack<t.solSpent)){log('PRO DEFENSE 3 losses sunod, chill una');return}
+if(last3.length==3&&last3.every(t=>t.solBack<t.solSpent)){
+let minsLeft=Math.ceil((1800000-(Date.now()-last3[2].time))/60000);
+if(minsLeft>0){log('PRO DEFENSE 3 losses sunod, chill '+minsLeft+'min pa');return}}
 if(burnerBal<per+0.003){log('Kulang burner balance');return}
 let cand=candidates.filter(x=>x.sig.can&&x.sc>=75&&x.age>=5&&x.age<=360&&
 !positions.some(p=>p.mint==x.p.baseToken.address)&&!inCooldown(x.p.baseToken.address)&&journal.filter(t=>t.mint==x.p.baseToken.address&&t.solBack<t.solSpent&&Date.now()-t.time<21600000).length<2&&
@@ -339,5 +341,5 @@ if(!p){$('tokenInfo').innerHTML='NO PAIR<div class="addr">'+addr+'</div>';return
 $('tokenInfo').innerHTML='<b style="color:#fff">'+p.baseToken.symbol+'</b>'+created(p)+'mcap '+fmt(p.marketCap||p.fdv)+' liq '+fmt(p.liquidity?.usd||0)+' vol '+fmt(p.volume?.h24||0)+'<div class="addr">'+addr+'</div><button class="copyBtn" onclick="copyAddr(\''+addr+'\',event)">COPY ADDRESS</button>'}
 catch(e){$('tokenInfo').textContent='Error '+e.message}}
 loadBurner();pumpList();setInterval(pumpList,30000);
-log('SMART STRICT V4 loaded — fresh scanner, same rug filters');
+log('SMART STRICT V4.1 loaded — defense cooldown 30min fix');
 </script></body></html>

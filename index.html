@@ -392,7 +392,7 @@ candidates=[...grad,...pre];candidates.forEach(x=>pumpCache[x.p.baseToken.addres
 function card(x){let a=x.p.baseToken.address,s=x.sig,cd=inCooldown(a);
 return'<div class="token '+s.cls+'" onclick="pickPump(\''+a+'\')"><span class="badge '+s.cls+'">'+s.label+' '+x.sc+'/100</span>'+(cd?' <span class="badge" style="background:#ffd400;color:#000">COOLDOWN '+mmss((cdUntil(cooldown[a])-Date.now())/1000)+'</span>':'')+(x.ch5>=10?' <span class="badge" style="background:#00ba7c">PUMP +'+x.ch5.toFixed(1)+'% 5m</span>':'')+'<br><b>'+x.platform+' '+(x.type=='pre'?'PRE-GRAD':'GRADUATED')+' '+x.p.baseToken.symbol+'</b> '+x.p.baseToken.name+'<br>mcap '+fmt(x.mcap)+(x.type=='grad'?' liq '+fmt(x.liq):' bonding ~'+x.prog.toFixed(0)+'%')+' vol '+fmt(x.vol)+created(x.p)+x.why.join(', ')+'<div class="addr">'+a+'</div><button class="copyBtn" onclick="copyAddr(\''+a+'\',event)">'+(s.can?'COPY TOKEN ADDRESS':'COPY GIHAPON — RISK NIMO')+'</button></div>'}
 $('scan').innerHTML='<h3>GRADUATED — ALL PLATFORMS · scan '+new Date().toLocaleTimeString()+'</h3>'+([...grad].sort((a,b)=>(inCooldown(a.p.baseToken.address)||boughtEver.has(a.p.baseToken.address))-(inCooldown(b.p.baseToken.address)||boughtEver.has(b.p.baseToken.address))||a.age-b.age||b.sc-a.sc).slice(0,10).map(card).join('')||'None')+'<h3>PRE-GRADUATE — ALL PLATFORMS</h3>'+([...pre].sort((a,b)=>(inCooldown(a.p.baseToken.address)||boughtEver.has(a.p.baseToken.address))-(inCooldown(b.p.baseToken.address)||boughtEver.has(b.p.baseToken.address))||a.age-b.age||b.sc-a.sc).slice(0,10).map(card).join('')||'None');
-let green=candidates.filter(x=>x.sig.can),pass=green.filter(x=>entryPass(x)&&!inCooldown(x.p.baseToken.address));
+let green=candidates.filter(x=>x.sig.can),pass=green.filter(x=>entryPass(x)&&!inCooldown(x.p.baseToken.address)&&!boughtEver.has(x.p.baseToken.address));
 log('Radar fresh green: '+green.length+' / '+candidates.length+' | PASS entry: '+pass.length+(pass.length?' '+pass[0].p.baseToken.symbol+' '+pass[0].sc:''))}
 function pickPump(mint){let c=pumpCache[mint];selectedMint=mint;$('tokenAddr').value=mint;loadHolders(mint);
 if(!c)return scanToken();
@@ -408,7 +408,7 @@ if(!p){$('tokenInfo').innerHTML='NO PAIR<div class="addr">'+addr+'</div>';return
 $('tokenInfo').innerHTML='<b style="color:#fff">'+p.baseToken.symbol+'</b>'+created(p)+'mcap '+fmt(p.marketCap||p.fdv)+' liq '+fmt(p.liquidity?.usd||0)+' vol '+fmt(p.volume?.h24||0)+'<div class="addr">'+addr+'</div><button class="copyBtn" onclick="copyAddr(\''+addr+'\',event)">COPY ADDRESS</button>'}
 catch(e){$('tokenInfo').textContent='Error '+e.message}}
 loadBurner();pumpList();setInterval(pumpList,30000);
-log('SUPER SNIPER V6.7 loaded — luag pa score65 liq12k');
+log('SUPER SNIPER V6.8 loaded — BTCC log fixed');
 </script></body></html>let pumps=candidates.filter(x=>x.ch5>=10&&x.br>=60&&x.age<=360).sort((a,b)=>b.ch5-a.ch5).slice(0,3);
 pumps.forEach(x=>{let m=x.p.baseToken.address;
 if(!pumpAlerted[m]||Date.now()-pumpAlerted[m]>300000){pumpAlerted[m]=Date.now();

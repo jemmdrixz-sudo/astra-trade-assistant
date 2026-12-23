@@ -62,7 +62,7 @@ label{font-size:12px;color:#848e9c}input,select.full{width:100%;margin:5px 0 10p
 <span class="small">Bot ra mo-control ani. Ayaw butangi dako. 🚨 Rug radar kada 5s.</span>
 <div class="small" style="margin-top:8px">👛 <b>BURNER ADDRESS (diri padala SOL):</b></div>
 <div class="addr" id="burnerAddr">No burner yet — click CREATE ubos</div>
-<div class="small">Balance: <b id="burnerBalTxt">0.0000 SOL</b></div>
+<div class="small">Balance: <b id="burnerBalTxt">0.0000 SOL</b> &nbsp; <span id="libStatus"></span></div>
 <button class="copyBtn" onclick="copyBurnerAddr()">📋 COPY BURNER ADDRESS</button>
 <button class="copyBtn" onclick="createBurner()">➕ CREATE BURNER WALLET</button>
 <button class="copyBtn" style="background:#1a2029;border:1px solid #2a3342" onclick="refreshBurner()">🔄 CHECK BALANCE</button>
@@ -105,7 +105,7 @@ label{font-size:12px;color:#848e9c}input,select.full{width:100%;margin:5px 0 10p
 <button class="buy" onclick="manual('long')">LONG</button> <button class="sell" onclick="manual('short')">SHORT</button>
 <button style="width:100%;margin-top:10px" onclick="closeNow('MANUAL')">CLOSE NOW</button>
 </section></div>
-<script src="https://unpkg.com/@solana/web3.js@latest/lib/index.iife.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@solana/web3.js@1.98.0/lib/index.iife.min.js"></script>
 <script>
 let mode='cex',cur=0,candles=[],open=null,lastList=0,pumpCache={},candidates=[];
 let selectedMint='',solWallet=null,solPubkey='',auto=false,autoBusy=false,burner=null,burnerBal=0,rugBusy=false;
@@ -140,39 +140,42 @@ while(carry){digits.push(carry%58);carry=(carry/58)|0}}
 let out='';for(let b of bytes){if(b===0)out+='1';else break}
 for(let i=digits.length-1;i>=0;i--)out+=A[digits[i]];return out}
 function burnerPK(){return burner?b58encode(burner.secretKey):''}
-/* BURNER */
 function showBurner(){
+$('libStatus').textContent=typeof solanaWeb3=='undefined'?'🔴 library wala load':'🟢 library OK';
 if(!burner){$('burnerAddr').textContent='No burner yet — click CREATE ubos';return}
 $('burnerAddr').textContent=burner.publicKey.toString();
 $('burnerBalTxt').textContent=burnerBal.toFixed(4)+' SOL'}
 function loadBurner(){
 try{let s=localStorage.getItem('astraBurner');
-if(s){burner=solanaWeb3.Keypair.fromSecretKey(Uint8Array.from(JSON.parse(s)));
+if(s&&typeof solanaWeb3!='undefined'){burner=solanaWeb3.Keypair.fromSecretKey(Uint8Array.from(JSON.parse(s)));
 log('Burner loaded '+burner.publicKey.toString())}
 }catch(e){log('Burner load error '+e.message)}
 showBurner();setTimeout(showBurner,500);setTimeout(showBurner,1500);
 if(burner)refreshBurner();
 $('mainWallet').value=localStorage.getItem('astraMainWallet')||'';renderPositions()}
 function createBurner(){
+try{
+if(typeof solanaWeb3=='undefined')return alert('Solana library wala na-load boss.\n\nBrave lion icon → Shields DOWN → Ctrl+Shift+R, dayon try again.');
 if(burner&&!confirm('Naa na burner boss:\n'+burner.publicKey.toString()+'\n\nHimo bag-o? MAWALA access sa old kung wala ka backup private key!')){showBurner();return}
 burner=solanaWeb3.Keypair.generate();
 localStorage.setItem('astraBurner',JSON.stringify(Array.from(burner.secretKey)));
 burnerBal=0;showBurner();log('Burner created '+burner.publicKey.toString());
-alert('Burner created boss!\n\nAddress:\n'+burner.publicKey.toString()+'\n\nCopy address, padala $10 SOL ra.\nDownload backup private key dayon.')}
+alert('Burner created boss!\n\nAddress:\n'+burner.publicKey.toString()+'\n\nCopy address, padala $10 SOL ra.\nDownload backup private key dayon.');
+}catch(e){alert('Create error boss: '+e.message)}}
 function copyBurnerAddr(){if(!burner)return alert('Create burner una boss');
 copyAddr(burner.publicKey.toString())}
 function togglePK(){if(!burner)return alert('Create burner una boss');
 let b=$('pkBox');
 if(b.style.display=='block'){b.style.display='none';b.textContent=''}
-else{if(!confirm('SHOW PRIVATE KEY boss?\n\nSigurado walay nakatan-aw / screenshot.\nKinsa makakuha ani, makuha tanan sulod.'))return;
+else{if(!confirm('SHOW PRIVATE KEY boss?\n\nSigurado walay nakatan-aw / screenshot.'))return;
 b.textContent=burnerPK();b.style.display='block'}}
 function copyPK(){if(!burner)return alert('Create burner una boss');
 if(!confirm('COPY PRIVATE KEY?\n\nPaste deretso sa Phantom import, ayaw i-send bisan kinsa.'))return;
-navigator.clipboard.writeText(burnerPK()).then(()=>alert('Private key copied. Paste sa Phantom: Add Wallet → Import Private Key'))}
+navigator.clipboard.writeText(burnerPK()).then(()=>alert('Private key copied. Phantom: Add Wallet → Import Private Key'))}
 function downloadBackup(){if(!burner)return alert('Create burner una boss');
 let txt='ASTRA BURNER WALLET BACKUP\n\nAddress:\n'+burner.publicKey.toString()+
 '\n\nPrivate Key (Phantom import):\n'+burnerPK()+
-'\n\nWARNING: Ayaw share bisan kinsa. Kinsa naa ani, tag-iya sa wallet.\n';
+'\n\nWARNING: Ayaw share bisan kinsa.\n';
 let a=document.createElement('a');
 a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'}));
 a.download='astra-burner-backup.txt';a.click();log('Backup downloaded')}
@@ -196,7 +199,6 @@ tx.sign(burner);let sig=await c.sendRawTransaction(tx.serialize());
 $('wdStatus').innerHTML='✅ SENT '+amt.toFixed(4)+' SOL <a target="_blank" style="color:#0ecb81" href="https://solscan.io/tx/'+sig+'">Solscan ↗</a>';
 log('WITHDRAW '+amt.toFixed(4)+' SOL '+sig);setTimeout(refreshBurner,4000);
 }catch(e){$('wdStatus').textContent='❌ '+e.message}}
-/* HOLDERS */
 async function holderStats(mint){
 let supply=await rpc('getTokenSupply',[mint]);let total=supply.value.uiAmount;
 let largest=await rpc('getTokenLargestAccounts',[mint]);let accts=largest.value.slice(0,10);
@@ -211,7 +213,6 @@ $('holdersBox').innerHTML='<div class="box holders">👥 <b>TOP 10 HOLDERS</b><b
 h.rows.map((r,i)=>{let c=r.pct>=20?'#f6465d':r.pct>=10?'#f0b90b':'#0ecb81';
 return'<div class="holder"><b>#'+(i+1)+'</b> <span class="pct" style="color:'+c+'">'+r.pct.toFixed(2)+'%</span> '+Number(r.amt).toLocaleString(undefined,{maximumFractionDigits:0})+' tokens<div class="hbar"><i style="width:'+Math.min(100,r.pct)+'%;background:'+c+'"></i></div>👛<br><span class="haddr">'+r.owner+'</span><br><button class="miniCopy" onclick="copyAddr(\''+r.owner+'\',event)">📋 Copy</button> <a class="miniCopy" style="text-decoration:none" target="_blank" href="https://solscan.io/account/'+r.owner+'">Solscan ↗</a></div>'}).join('')+'</div>';
 }catch(e){$('holdersBox').innerHTML='<div class="box holders">👥 RPC busy, click again. <a class="linkBtn" target="_blank" href="https://solscan.io/token/'+mint+'#holders">Solscan holders ↗</a></div>'}}
-/* JUPITER */
 async function jupQuote(input,output,amount,slip){
 let u='https://lite-api.jup.ag/swap/v1/quote?inputMint='+input+'&outputMint='+output+'&amount='+amount+'&slippageBps='+slip;
 let q=await(await fetch(u)).json();if(!q.outAmount)throw new Error(q.error||'No route');return q}
@@ -225,7 +226,6 @@ let q=await jupQuote(input,output,amount,slip);
 let tx=await jupTx(q,burner.publicKey.toString());tx.sign([burner]);
 let sig=await conn().sendRawTransaction(tx.serialize(),{skipPreflight:false});
 return{q,sig}}
-/* AUTO BOT + RUG RADAR */
 function savePos(){localStorage.setItem('astraPositions',JSON.stringify(positions));renderPositions()}
 function renderPositions(){
 $('positions').innerHTML=positions.length?'<b>📦 Open positions ('+positions.length+') 🚨 rug radar 5s</b>'+positions.map((p,i)=>
@@ -313,7 +313,6 @@ localStorage.setItem('astraJournal',JSON.stringify(journal));
 if(frac>=1)positions.splice(i,1);else{p.tokenRaw-=amt;p.tookProfit=true}
 savePos();refreshBurner();
 }catch(e){log('Sell fail '+p.symbol+' '+e.message+(emergency?' RETRY next 5s':''))}}
-/* MANUAL SWAP */
 async function connectSol(){solWallet=window.phantom?.solana||window.solana||window.okxwallet?.solana;
 if(!solWallet)return alert('Install Phantom/OKX');
 try{let r=await solWallet.connect();solPubkey=(r.publicKey||solWallet.publicKey).toString();
@@ -328,7 +327,6 @@ let tx=await jupTx(q,solPubkey);$('swapStatus').textContent='Approve wallet...';
 let sent=await solWallet.signAndSendTransaction(tx);let sig=sent.signature||sent;
 $('swapStatus').innerHTML='✅ <a target="_blank" style="color:#0ecb81" href="https://solscan.io/tx/'+sig+'">Solscan ↗</a>';
 }catch(e){$('swapStatus').textContent='❌ '+e.message}}
-/* SCANNER */
 function ema(a,n){let k=2/(n+1),e=a[0];for(let v of a)e=v*k+e*(1-k);return e}
 function rsi(a,n=14){let g=0,l=0;for(let i=a.length-n;i<a.length;i++){let d=a[i]-a[i-1];d>0?g+=d:l-=d}return l==0?100:100-100/(1+g/l)}
 function copyAddr(addr,ev){if(ev)ev.stopPropagation();

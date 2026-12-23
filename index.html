@@ -1,55 +1,67 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Astra Bot</title>
-<style>*{box-sizing:border-box}body{margin:0;background:#0a0d12;color:#eaecef;font-family:Inter,Arial}
-header{display:flex;align-items:center;gap:14px;padding:12px 16px;background:#12161e;border-bottom:1px solid #1e2530;flex-wrap:wrap}
-.logo{font-weight:800;font-size:18px}.logo span{color:#00e5a0}select,button,input{background:#1a2029;color:#fff;border:1px solid #2a3342;padding:9px 12px;border-radius:8px;cursor:pointer}
-.price{font-size:20px;font-weight:800}.small{color:#848e9c;font-size:12px}.green{color:#0ecb81}.red{color:#f6465d}
-.grid{display:grid;grid-template-columns:1fr 300px 380px;gap:1px;background:#1e2530}.panel{background:#0f131a;padding:14px;min-height:640px}
-#risk,#verdict{text-align:center;font-weight:900;font-size:17px;padding:14px;border-radius:10px;margin-bottom:8px}
-.good{background:rgba(14,203,129,.18);color:#0ecb81;border:2px solid #0ecb81}.bad{background:rgba(246,70,93,.18);color:#f6465d;border:2px solid #f6465d}
-.wait{background:rgba(240,185,11,.14);color:#f0b90b;border:2px solid #f0b90b}canvas{width:100%;height:320px}
-.row{display:flex;justify-content:space-between;padding:4px 0;font-family:monospace;font-size:12px}
-.mode{flex:1;padding:13px;font-weight:900}.mode.on{background:#00a86b}.modes{display:flex;gap:8px;margin-bottom:10px}
-.buy{width:48%;background:#0ecb81;border:0;font-weight:800;padding:13px}.sell{width:48%;background:#f6465d;border:0;font-weight:800;padding:13px}
-label{font-size:12px;color:#848e9c}input,select.full{width:100%;margin:5px 0 10px}
-.stat{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
-.stat div{background:#151b25;padding:9px;border-radius:10px;text-align:center;font-size:12px}.stat b{display:block;font-size:15px}
-.ind{font-size:13px;line-height:1.85}.scanBtn{width:100%;background:#00a86b;border:0;font-weight:900;padding:13px}
-.token{width:100%;margin:8px 0;font-family:monospace;font-size:12px;line-height:1.6;background:#151b25;border-radius:12px;padding:12px;cursor:pointer}
-.token.pos{border:2px solid #0ecb81}.token.watch{border:2px solid #f0b90b}.token.neg{border:2px solid #f6465d}
-.badge{display:inline-block;font-weight:900;font-size:14px;padding:6px 12px;border-radius:8px;margin-bottom:6px}
-.badge.pos{background:#0ecb81;color:#000}.badge.watch{background:#f0b90b;color:#000}.badge.neg{background:#f6465d;color:#fff}
-.created{background:#0a0d12;border:1px solid #f0b90b;border-radius:8px;padding:8px 10px;margin:7px 0;font-size:13px;line-height:1.7}
-.created b{color:#f0b90b}.ageBig{font-size:17px;font-weight:900;color:#fff}
-.box{background:#0a0d12;border-radius:10px;padding:12px;margin:10px 0}
-.holders{border:2px solid #6c3df4}.holder{font-family:monospace;font-size:11px;line-height:1.55;border-bottom:1px solid #1e2530;padding:7px 0}
-.holder .pct{font-size:15px;font-weight:900}.hbar{height:7px;background:#222;border-radius:4px;overflow:hidden;margin:3px 0}.hbar i{display:block;height:100%}
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap');
+*{box-sizing:border-box}body{margin:0;color:#f0f3f8;font-family:Inter,Arial,sans-serif;background:radial-gradient(900px 500px at 15% -10%,rgba(0,229,160,.18),transparent 60%),radial-gradient(800px 500px at 90% 0%,rgba(108,61,244,.22),transparent 60%),#070a10}
+header{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:14px 20px;background:rgba(13,17,26,.85);backdrop-filter:blur(16px);border-bottom:1px solid rgba(255,255,255,.08)}
+.logo{font-weight:900;font-size:22px;letter-spacing:1px}.logo span{color:#00e5a0;text-shadow:0 0 18px rgba(0,229,160,.7)}
+select,button,input{background:#141b28;color:#fff;border:1px solid #263248;padding:10px 13px;border-radius:11px;cursor:pointer;font-family:Inter}
+button{transition:.18s}button:hover{transform:translateY(-1px);filter:brightness(1.15)}
+input:focus,select:focus{outline:2px solid rgba(0,229,160,.55);border-color:#00e5a0}
+.price{font-size:24px;font-weight:900}.small{color:#93a1b5;font-size:12px;line-height:1.6}.green{color:#16e39a}.red{color:#ff4d6d}
+.grid{display:grid;grid-template-columns:1.15fr .85fr 1fr;gap:14px;padding:14px;background:transparent}
+.panel{background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.015));border:1px solid rgba(255,255,255,.08);border-radius:20px;padding:18px;min-height:640px;box-shadow:0 18px 45px rgba(0,0,0,.35)}
+.panel h3{margin:20px 0 10px;font-size:15px}
+#risk,#verdict{text-align:center;font-weight:900;font-size:17px;padding:16px;border-radius:15px;margin-bottom:10px}
+.good{background:rgba(22,227,154,.14);color:#16e39a;border:1px solid #16e39a}.bad{background:rgba(255,77,109,.13);color:#ff4d6d;border:1px solid #ff4d6d}
+.wait{background:rgba(240,185,11,.12);color:#f0b90b;border:1px solid #f0b90b}
+canvas{width:100%;height:320px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.06);border-radius:16px}
+.row{display:flex;justify-content:space-between;gap:10px;padding:5px 0;font-family:'JetBrains Mono',monospace;font-size:12px}
+.modes{display:flex;gap:10px;padding:14px 14px 0}.mode{flex:1;padding:15px;font-weight:900;border-radius:14px;background:#101722}
+.mode.on{background:linear-gradient(90deg,#00a86b,#00e5a0);color:#03130c;border:0;box-shadow:0 10px 28px rgba(0,229,160,.25)}
+.buy{width:48%;background:linear-gradient(90deg,#00a86b,#16e39a);border:0;font-weight:900;padding:14px;color:#03130c}
+.sell{width:48%;background:linear-gradient(90deg,#e11d48,#ff4d6d);border:0;font-weight:900;padding:14px}
+label{font-size:12px;color:#93a1b5;font-weight:700}input,select.full{width:100%;margin:6px 0 12px}
+.stat{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:12px 0}
+.stat div{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);padding:11px;border-radius:14px;text-align:center;font-size:11px;color:#93a1b5}
+.stat b{display:block;font-size:16px;color:#fff;margin-top:3px}.ind{font-size:13px;line-height:1.9}
+.scanBtn{width:100%;background:linear-gradient(90deg,#00a86b,#00e5a0);color:#03130c;border:0;font-weight:900;padding:14px}
+.token{width:100%;margin:10px 0;font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.65;background:linear-gradient(180deg,#141c2a,#0e141f);border-radius:17px;padding:15px;cursor:pointer;transition:.18s}
+.token:hover{transform:translateY(-2px)}.token.pos{border:1px solid #16e39a}.token.watch{border:1px solid #f0b90b}.token.neg{border:1px solid #ff4d6d}
+.badge{display:inline-block;font-weight:900;font-size:13px;padding:7px 12px;border-radius:9px;margin-bottom:7px}
+.badge.pos{background:#16e39a;color:#03130c}.badge.watch{background:#f0b90b;color:#111}.badge.neg{background:#ff4d6d;color:#fff}
+.created{background:rgba(240,185,11,.07);border:1px solid rgba(240,185,11,.45);border-radius:12px;padding:10px 12px;margin:8px 0;font-size:13px;line-height:1.7}
+.created b{color:#f0b90b}.ageBig{font-size:18px;font-weight:900;color:#fff}
+.box{background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.08);border-radius:17px;padding:16px;margin:12px 0}
+.holders{border:1px solid #8b5cf6}.holder{font-family:'JetBrains Mono',monospace;font-size:11px;line-height:1.55;border-bottom:1px solid rgba(255,255,255,.07);padding:8px 0}
+.holder .pct{font-size:16px;font-weight:900}.hbar{height:7px;background:#1c2535;border-radius:99px;overflow:hidden;margin:4px 0}.hbar i{display:block;height:100%}
 .haddr{word-break:break-all;color:#00e5a0;user-select:all}
-.miniCopy{background:#00a86b;border:0;color:#fff;font-weight:800;padding:5px 10px;border-radius:6px;cursor:pointer;margin-top:3px}
-.addr{word-break:break-all;background:#000;border:2px dashed #00e5a0;color:#00e5a0;padding:10px;border-radius:6px;margin:6px 0;font-size:13px;font-weight:700;user-select:all}
-.pk{word-break:break-all;background:#2a0a0a;border:2px dashed #f6465d;color:#ff8fa3;padding:10px;border-radius:6px;margin:6px 0;font-size:12px;user-select:all;display:none}
-.copyBtn{background:#00a86b;border:0;font-weight:900;width:100%;padding:11px;margin-top:4px;color:#fff;border-radius:8px;cursor:pointer}
-.linkBtn{display:block;text-align:center;background:#1a2029;color:#fff;border:1px solid #2a3342;padding:10px;border-radius:8px;margin:6px 0;text-decoration:none;font-weight:800}
-.bar{height:8px;background:#222;border-radius:4px;overflow:hidden;margin:4px 0}.bar i{display:block;height:100%;background:linear-gradient(90deg,#f0b90b,#0ecb81)}
-.sec{font-weight:900;margin:16px 0 6px;font-size:15px}
-#swapBox{border:2px solid #0ecb81}#burnerBox{border:2px solid #f0b90b}
-#autoBtn{width:100%;border:0;font-weight:900;padding:16px;border-radius:10px;background:linear-gradient(90deg,#6c3df4,#00c2ff);color:#fff;cursor:pointer}
-#autoBtn.on{background:linear-gradient(90deg,#f6465d,#f0b90b)}
-.posCard{background:#151b25;border:1px solid #2a3342;border-radius:10px;padding:10px;margin:8px 0;font-family:monospace;font-size:12px;line-height:1.6}
-.rugOk{color:#0ecb81}.rugWarn{color:#f0b90b;font-weight:900}
-#autoStats{background:#0a0d12;border:2px solid #6c3df4;border-radius:12px;padding:12px;margin:10px 0;font-family:monospace;font-size:13px;line-height:1.9}
-#autoStats .big{font-size:22px;font-weight:900}
-#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#0ecb81;color:#000;font-weight:900;padding:12px 22px;border-radius:10px;display:none;z-index:99}
-@media(max-width:1000px){.grid{grid-template-columns:1fr}.modes{flex-direction:column}}</style></head><body>
+.miniCopy{background:#00a86b;border:0;color:#fff;font-weight:800;padding:6px 11px;border-radius:8px;cursor:pointer;margin-top:4px}
+.addr{word-break:break-all;background:#05080d;border:1px dashed #00e5a0;color:#00e5a0;padding:11px;border-radius:11px;margin:7px 0;font-size:13px;font-weight:700;user-select:all}
+.pk{word-break:break-all;background:#2a0a12;border:1px dashed #ff4d6d;color:#ff8fa3;padding:11px;border-radius:11px;margin:7px 0;font-size:12px;user-select:all;display:none}
+.copyBtn{background:linear-gradient(90deg,#00a86b,#00c985);border:0;font-weight:900;width:100%;padding:12px;margin-top:6px;color:#fff;border-radius:11px;cursor:pointer}
+.linkBtn{display:block;text-align:center;background:#141b28;color:#fff;border:1px solid #263248;padding:11px;border-radius:11px;margin:7px 0;text-decoration:none;font-weight:800}
+.bar{height:8px;background:#1c2535;border-radius:99px;overflow:hidden;margin:5px 0}.bar i{display:block;height:100%;background:linear-gradient(90deg,#f0b90b,#16e39a)}
+.sec{font-weight:900;margin:18px 0 7px;font-size:15px}#swapBox{border:1px solid rgba(22,227,154,.55)}
+#burnerBox{border:1px solid rgba(240,185,11,.6);background:linear-gradient(180deg,rgba(240,185,11,.06),rgba(0,0,0,.28))}
+#autoBtn{width:100%;border:0;font-weight:900;padding:17px;border-radius:14px;color:#fff;cursor:pointer;background:linear-gradient(90deg,#6c3df4,#00c2ff);box-shadow:0 12px 32px rgba(108,61,244,.35)}
+#autoBtn.on{background:linear-gradient(90deg,#e11d48,#f0b90b)}
+.posCard{background:#121a28;border:1px solid #263248;border-radius:14px;padding:12px;margin:9px 0;font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.65}
+.rugOk{color:#16e39a}.rugWarn{color:#f0b90b;font-weight:900}
+#autoStats{background:linear-gradient(135deg,rgba(108,61,244,.22),rgba(0,194,255,.10));border:1px solid rgba(139,92,246,.7);border-radius:17px;padding:16px;margin:12px 0;font-family:'JetBrains Mono',monospace;font-size:13px;line-height:1.95}
+#autoStats .big{font-size:28px;font-weight:900}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#16e39a;color:#03130c;font-weight:900;padding:13px 24px;border-radius:12px;display:none;z-index:99}
+::-webkit-scrollbar{width:9px}::-webkit-scrollbar-thumb{background:#263248;border-radius:99px}
+@media(max-width:1000px){.grid{grid-template-columns:1fr;padding:10px}.modes{flex-direction:column;padding:10px 10px 0}.panel{min-height:auto;padding:15px}.stat{grid-template-columns:repeat(2,1fr)}}
+</style></head><body>
 <div id="toast">📋 Copied!</div>
 <header><div class="logo">ASTRA <span>BOT</span></div>
 <select id="pair"><option value="XBTUSD">BTC</option><option value="ETHUSD">ETH</option><option value="SOLUSD">SOL</option><option value="XRPUSD">XRP</option></select>
 <div><div class="price" id="price">--</div><div class="small" id="chg">--</div></div>
 <div style="margin-left:auto"><button onclick="connectWallet()">Connect Wallet</button> <span id="wallet" class="small"></span></div></header>
-<div style="padding:12px 16px 0;background:#0f131a"><div class="modes">
+<div class="modes">
 <button class="mode on" id="m-cex" onclick="setMode('cex')">📈 CEX SCALPER</button>
 <button class="mode" id="m-pump" onclick="setMode('pump')">🚀 PUMP.FUN PRE + GRADUATED</button>
-<button class="mode" id="m-chains" onclick="setMode('chains')">⛓️ OTHER CHAINS</button>
-</div></div>
+<button class="mode" id="m-chains" onclick="setMode('chains')">⛓️ OTHER CHAINS</button></div>
 <div class="grid">
 <section class="panel"><div id="risk" class="wait">CHECKING...</div>
 <div class="stat"><div>Score<b id="sScore">-</b></div><div>RSI<b id="sRsi">-</b></div><div>Direction<b id="sDir">-</b></div><div>Win Rate<b id="sWin">-</b></div></div>
@@ -68,15 +80,14 @@ label{font-size:12px;color:#848e9c}input,select.full{width:100%;margin:5px 0 10p
 <button class="copyBtn" onclick="copyBurnerAddr()">📋 COPY BURNER ADDRESS</button>
 <button class="copyBtn" onclick="createBurner()">➕ CREATE BURNER WALLET</button>
 <button class="copyBtn" style="background:#1a2029;border:1px solid #2a3342" onclick="refreshBurner()">🔄 CHECK BALANCE</button>
-<hr style="border-color:#222">
-<b>🔑 PRIVATE KEY BACKUP</b><br>
+<hr style="border-color:#222"><b>🔑 PRIVATE KEY BACKUP</b><br>
 <span class="small red">⚠️ Ayaw screenshot, ayaw share bisan kinsa. Pang-import ra sa Phantom.</span>
 <div class="pk" id="pkBox"></div>
 <button class="copyBtn" style="background:#f6465d" onclick="togglePK()">👁️ SHOW / HIDE PRIVATE KEY</button>
 <button class="copyBtn" style="background:#6c3df4" onclick="copyPK()">📋 COPY PRIVATE KEY</button>
 <button class="copyBtn" style="background:#1a2029;border:1px solid #2a3342" onclick="downloadBackup()">⬇️ DOWNLOAD BACKUP .TXT</button>
 <hr style="border-color:#222">
-<label>Per trade SOL (~$2)</label><input id="autoSol" type="number" value="0.013" step="0.001">
+<label>Per trade SOL (~$0.76)</label><input id="autoSol" type="number" value="0.013" step="0.001">
 <label>Max positions</label><input id="autoMax" type="number" value="3" min="1" max="3">
 <button id="autoBtn" onclick="toggleAuto()">🤖 ACTIVATE AUTO BOT</button>
 <div id="autoStats">🤖 AUTO BOT PnL<br><span class="small">Loading...</span></div>
@@ -226,7 +237,6 @@ let q=await jupQuote(input,output,amount,slip);
 let tx=await jupTx(q,burner.publicKey.toString());tx.sign([burner]);
 let sig=await conn().sendRawTransaction(tx.serialize(),{skipPreflight:false});
 return{q,sig}}
-/* AUTO PnL SUMMARY */
 function renderAutoStats(){
 let el=$('autoStats');if(!el)return;
 let sells=journal.filter(t=>t.side=='auto'&&t.solBack!=null);

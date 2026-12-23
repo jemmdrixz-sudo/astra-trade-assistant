@@ -3,7 +3,7 @@
 header{display:flex;align-items:center;gap:14px;padding:12px 16px;background:#12161e;border-bottom:1px solid #1e2530;flex-wrap:wrap}
 .logo{font-weight:800;font-size:18px}.logo span{color:#00e5a0}select,button,input{background:#1a2029;color:#fff;border:1px solid #2a3342;padding:9px 12px;border-radius:8px;cursor:pointer}
 .price{font-size:20px;font-weight:800}.small{color:#848e9c;font-size:12px}.green{color:#0ecb81}.red{color:#f6465d}
-.grid{display:grid;grid-template-columns:1fr 300px 330px;gap:1px;background:#1e2530}.panel{background:#0f131a;padding:14px;min-height:640px}
+.grid{display:grid;grid-template-columns:1fr 300px 360px;gap:1px;background:#1e2530}.panel{background:#0f131a;padding:14px;min-height:640px}
 #risk,#verdict{text-align:center;font-weight:900;font-size:17px;padding:14px;border-radius:10px;margin-bottom:8px}
 .good{background:rgba(14,203,129,.18);color:#0ecb81;border:2px solid #0ecb81}.bad{background:rgba(246,70,93,.18);color:#f6465d;border:2px solid #f6465d}
 .wait{background:rgba(240,185,11,.14);color:#f0b90b;border:2px solid #f0b90b}canvas{width:100%;height:320px}
@@ -22,6 +22,12 @@ input,select.full{width:100%;margin:5px 0 10px}.stat{display:grid;grid-template-
 .badge.pos{background:#0ecb81;color:#000}.badge.watch{background:#f0b90b;color:#000}.badge.neg{background:#f6465d;color:#fff}
 .created{background:#0a0d12;border:1px solid #f0b90b;border-radius:8px;padding:8px 10px;margin:7px 0;font-size:13px;line-height:1.7}
 .created b{color:#f0b90b}.ageBig{font-size:17px;font-weight:900;color:#fff}
+.holders{background:#0a0d12;border:2px solid #6c3df4;border-radius:10px;padding:10px;margin:10px 0}
+.holder{font-family:monospace;font-size:11px;line-height:1.55;border-bottom:1px solid #1e2530;padding:7px 0}
+.holder .pct{font-size:15px;font-weight:900}
+.hbar{height:7px;background:#222;border-radius:4px;overflow:hidden;margin:3px 0}.hbar i{display:block;height:100%}
+.haddr{word-break:break-all;color:#00e5a0;user-select:all}
+.miniCopy{background:#00a86b;border:0;color:#fff;font-weight:800;padding:5px 10px;border-radius:6px;cursor:pointer;margin-top:3px}
 .addr{word-break:break-all;background:#0a0d12;border:1px dashed #00e5a0;color:#00e5a0;padding:7px;border-radius:6px;margin:6px 0;font-size:11px;user-select:all}
 .copyBtn{background:#00a86b;border:0;font-weight:900;width:100%;padding:11px;margin-top:4px;color:#fff;border-radius:8px;cursor:pointer}
 .linkBtn{display:block;text-align:center;background:#1a2029;color:#fff;border:1px solid #2a3342;padding:10px;border-radius:8px;margin:6px 0;text-decoration:none;font-weight:800}
@@ -52,7 +58,9 @@ input,select.full{width:100%;margin:5px 0 10px}.stat{display:grid;grid-template-
 <section class="panel"><h3>🔍 Token Scanner</h3><input id="tokenAddr" placeholder="Paste token address">
 <button class="scanBtn" onclick="scanToken()">SCAN TOKEN</button>
 <div id="verdict" class="wait" style="margin-top:12px">PICK A TOKEN</div>
-<div id="tokenInfo" class="ind small"></div><div id="tokenActions"></div>
+<div id="tokenInfo" class="ind small"></div>
+<div id="holdersBox"></div>
+<div id="tokenActions"></div>
 <button id="botBtn" onclick="toggleBot()">🤖 ACTIVATE BOT</button>
 <h3>Account</h3><label>Balance</label><input id="bal" type="number" value="1000">
 <label>Margin</label><input id="amt" type="number" value="200">
@@ -67,21 +75,16 @@ let mode='cex',cur=0,candles=[],bot=false,open=null,cooldownUntil=0,lastList=0,p
 let journal=JSON.parse(localStorage.getItem('astraJournal')||'[]');
 let profit=journal.reduce((s,t)=>s+t.usd,0);
 const $=id=>document.getElementById(id),PAIRS=['XBTUSD','ETHUSD','SOLUSD','XRPUSD'];
+const RPCS=['https://api.mainnet-beta.solana.com','https://solana-rpc.publicnode.com','https://rpc.ankr.com/solana'];
 function log(m){$('log').innerHTML='<div>'+new Date().toLocaleTimeString()+' '+m+'</div>'+$('log').innerHTML}
 function money(v){return(v>=0?'+$':'-$')+Math.abs(v).toFixed(2)}
 function fmt(v){return v==null||isNaN(v)?'-':'$'+Number(v).toLocaleString(undefined,{maximumFractionDigits:0})}
-function agoStr(ts){
-let sec=Math.floor((Date.now()-ts)/1000);
-if(sec<60)return'just now';
-let min=Math.floor(sec/60);
-if(min<60)return min+(min==1?'min ago':'mins ago');
-let hr=Math.floor(min/60);
-if(hr<24)return hr+(hr==1?'hr ago':'hrs ago');
-let day=Math.floor(hr/24);
-if(day<30)return day+(day==1?'day ago':'days ago');
-let mon=Math.floor(day/30);
-if(mon<12)return mon+(mon==1?'month ago':'months ago');
-let yr=Math.floor(mon/12);
+function agoStr(ts){let sec=Math.floor((Date.now()-ts)/1000);
+if(sec<60)return'just now';let min=Math.floor(sec/60);
+if(min<60)return min+(min==1?'min ago':'mins ago');let hr=Math.floor(min/60);
+if(hr<24)return hr+(hr==1?'hr ago':'hrs ago');let day=Math.floor(hr/24);
+if(day<30)return day+(day==1?'day ago':'days ago');let mon=Math.floor(day/30);
+if(mon<12)return mon+(mon==1?'month ago':'months ago');let yr=Math.floor(mon/12);
 return yr+(yr==1?'year ago':'years ago')}
 function createdStr(p){
 if(!p||!p.pairCreatedAt)return'<div class="created">⏳ <span class="ageBig">unknown</span><br>📅 <b>Date Created:</b> unknown<br>🕐 <b>Time Created:</b> unknown</div>';
@@ -89,6 +92,46 @@ let d=new Date(p.pairCreatedAt);
 let dateStr=d.toLocaleDateString('en-PH',{weekday:'short',month:'long',day:'numeric',year:'numeric'});
 let timeStr=d.toLocaleTimeString('en-PH',{hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true});
 return'<div class="created">⏳ <span class="ageBig">'+agoStr(p.pairCreatedAt)+'</span><br>📅 <b>Date Created:</b> '+dateStr+'<br>🕐 <b>Time Created:</b> '+timeStr+' PH</div>'}
+async function rpc(method,params){
+for(let url of RPCS){try{
+let r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},
+body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})});
+let j=await r.json();if(j.result)return j.result;
+}catch(e){}}throw new Error('RPC failed')}
+async function loadHolders(mint){
+$('holdersBox').innerHTML='<div class="holders">👥 <b>TOP 10 HOLDERS</b><br>Loading on-chain...</div>';
+try{
+let supply=await rpc('getTokenSupply',[mint]);
+let total=supply.value.uiAmount;
+let largest=await rpc('getTokenLargestAccounts',[mint]);
+let accts=largest.value.slice(0,10);
+let infos=await rpc('getMultipleAccounts',[accts.map(a=>a.address),{encoding:'jsonParsed'}]);
+let rows=accts.map((a,i)=>{
+let owner=infos.value[i]?.data?.parsed?.info?.owner||'unknown';
+let pct=total?a.uiAmount/total*100:0;
+return{owner,tokenAcct:a.address,amt:a.uiAmount,pct}});
+let top1=rows[0]?.pct||0,top10=rows.reduce((s,r)=>s+r.pct,0);
+let verdict,cls;
+if(top1>=20||top10>=60){verdict='🔴 RUG RISK — dako kaayo kupot sa usa/top10';cls='red'}
+else if(top1>=10||top10>=40){verdict='🟡 BANTAY — medyo concentrated';cls=''}
+else{verdict='🟢 OK — spread ang holdings';cls='green'}
+$('holdersBox').innerHTML='<div class="holders">👥 <b>TOP 10 HOLDERS</b><br>'+
+'<b class="'+cls+'" style="font-size:14px">'+verdict+'</b><br>'+
+'Top 1: <b>'+top1.toFixed(2)+'%</b> &nbsp; Top 10 total: <b>'+top10.toFixed(2)+'%</b><br>'+
+'<span class="small">Note: pinakadako usahay bonding curve / LP pool, dili tao. Tan-awa gihapon address.</span>'+
+rows.map((r,i)=>{
+let c=r.pct>=20?'#f6465d':r.pct>=10?'#f0b90b':'#0ecb81';
+return'<div class="holder"><b>#'+(i+1)+'</b> <span class="pct" style="color:'+c+'">'+r.pct.toFixed(2)+'%</span> '+
+Number(r.amt).toLocaleString(undefined,{maximumFractionDigits:0})+' tokens'+
+'<div class="hbar"><i style="width:'+Math.min(100,r.pct)+'%;background:'+c+'"></i></div>'+
+'👛 Wallet:<br><span class="haddr">'+r.owner+'</span><br>'+
+'<button class="miniCopy" onclick="copyAddr(\''+r.owner+'\',event)">📋 Copy wallet</button> '+
+'<a class="miniCopy" style="text-decoration:none" target="_blank" href="https://solscan.io/account/'+r.owner+'">Solscan ↗</a></div>'}).join('')+
+'</div>';
+log('Holders top1 '+top1.toFixed(1)+'% top10 '+top10.toFixed(1)+'%');
+}catch(e){
+$('holdersBox').innerHTML='<div class="holders">👥 <b>TOP 10 HOLDERS</b><br>⚠️ RPC busy, click token again.<br>'+
+'<a class="linkBtn" target="_blank" href="https://solscan.io/token/'+mint+'#holders">Open holders sa Solscan ↗</a></div>'}}
 function ema(a,n){let k=2/(n+1),e=a[0];for(let v of a)e=v*k+e*(1-k);return e}
 function rsi(a,n=14){let g=0,l=0;for(let i=a.length-n;i<a.length;i++){let d=a[i]-a[i-1];d>0?g+=d:l-=d}return l==0?100:100-100/(1+g/l)}
 function copyAddr(addr,ev){if(ev)ev.stopPropagation();
@@ -169,8 +212,8 @@ $('tokenActions').innerHTML=warn+
 <a class="linkBtn" target="_blank" href="https://pump.fun/coin/${a}">🚀 Open Pump.fun</a>
 <a class="linkBtn" target="_blank" href="https://dexscreener.com/solana/${a}">📊 DexScreener</a>
 <a class="linkBtn" target="_blank" href="https://jup.ag/swap/SOL-${a}">🪐 Buy on Jupiter${sig&&!sig.can?' — RISK NIMO':''}</a>`}
-function pickPump(mint){let c=pumpCache[mint];$('tokenAddr').value=mint;
-if(!c){showActions(mint,null);return scanToken()}
+function pickPump(mint){let c=pumpCache[mint];$('tokenAddr').value=mint;loadHolders(mint);
+if(!c){showActions(mint,null);return scanToken(true)}
 let p=c.p,s=c.sig;
 $('verdict').className=s.cls=='pos'?'good':s.cls=='neg'?'bad':'wait';
 $('verdict').textContent=s.label+' '+c.sc+'/100';
@@ -196,8 +239,9 @@ ${createdStr(x.p)}
 }catch(e){$('scan').innerHTML='Error'}}
 function pickToken(a){$('tokenAddr').value=a;scanToken()}
 function refreshList(){mode=='pump'?pumpList():mode=='chains'?chainsList():scanAll()}
-async function scanToken(){let addr=$('tokenAddr').value.trim();if(addr.length<20)return alert('Paste valid');
-if(pumpCache[addr])return pickPump(addr);
+async function scanToken(skipHolders){let addr=$('tokenAddr').value.trim();if(addr.length<20)return alert('Paste valid');
+if(pumpCache[addr]&&!skipHolders)return pickPump(addr);
+if(!skipHolders)loadHolders(addr);
 try{let j=await(await fetch('https://api.dexscreener.com/latest/dex/tokens/'+encodeURIComponent(addr))).json();
 let p=(j.pairs||[]).sort((a,b)=>(b.liquidity?.usd||0)-(a.liquidity?.usd||0))[0];
 if(!p){$('verdict').className='bad';$('verdict').textContent='🔴 NEGATIVE — NO PAIR';

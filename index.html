@@ -1,58 +1,67 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Astra Bot</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap');
-*{box-sizing:border-box}body{margin:0;color:#f0f3f8;font-family:Inter,Arial,sans-serif;background:radial-gradient(900px 500px at 15% -10%,rgba(0,229,160,.18),transparent 60%),radial-gradient(800px 500px at 90% 0%,rgba(108,61,244,.22),transparent 60%),#070a10}
-header{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:14px 20px;background:rgba(13,17,26,.85);backdrop-filter:blur(16px);border-bottom:1px solid rgba(255,255,255,.08)}
-.logo{font-weight:900;font-size:22px;letter-spacing:1px}.logo span{color:#00e5a0;text-shadow:0 0 18px rgba(0,229,160,.7)}
-select,button,input{background:#141b28;color:#fff;border:1px solid #263248;padding:10px 13px;border-radius:11px;cursor:pointer;font-family:Inter}
-#langSel{font-weight:900;border-color:#00e5a0;color:#00e5a0;background:rgba(0,229,160,.08)}
-button{transition:.18s}button:hover{transform:translateY(-1px);filter:brightness(1.15)}
-input:focus,select:focus{outline:2px solid rgba(0,229,160,.55);border-color:#00e5a0}
-.price{font-size:24px;font-weight:900}.small{color:#93a1b5;font-size:12px;line-height:1.6}.green{color:#16e39a}.red{color:#ff4d6d}
-.grid{display:grid;grid-template-columns:1.15fr .85fr 1fr;gap:14px;padding:14px;background:transparent}
-.panel{background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.015));border:1px solid rgba(255,255,255,.08);border-radius:20px;padding:18px;min-height:640px;box-shadow:0 18px 45px rgba(0,0,0,.35)}
-.panel h3{margin:20px 0 10px;font-size:15px}
-#risk,#verdict{text-align:center;font-weight:900;font-size:17px;padding:16px;border-radius:15px;margin-bottom:10px}
-.good{background:rgba(22,227,154,.14);color:#16e39a;border:1px solid #16e39a}.bad{background:rgba(255,77,109,.13);color:#ff4d6d;border:1px solid #ff4d6d}
-.wait{background:rgba(240,185,11,.12);color:#f0b90b;border:1px solid #f0b90b}
-canvas{width:100%;height:320px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.06);border-radius:16px}
+*{box-sizing:border-box}body{margin:0;background:#000;color:#e7e9ea;font-family:Inter,Arial,sans-serif}
+header{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:14px 20px;background:rgba(0,0,0,.88);backdrop-filter:blur(16px);border-bottom:1px solid #2f3336}
+.logo{font-weight:900;font-size:23px;letter-spacing:.5px;color:#fff}.logo span{color:#fff}
+select,button,input{background:#000;color:#e7e9ea;border:1px solid #536471;padding:10px 13px;border-radius:999px;cursor:pointer;font-family:Inter}
+input{border-radius:12px}button{transition:.15s}button:hover{background:#16181c}
+#langSel{font-weight:900;color:#fff;border-color:#536471}
+input:focus,select:focus{outline:2px solid #fff;border-color:#fff}
+.price{font-size:24px;font-weight:900;color:#fff}.small{color:#71767b;font-size:12px;line-height:1.6}
+.green{color:#00ba7c}.red{color:#f4212e}
+.grid{display:grid;grid-template-columns:1.15fr .85fr 1fr;gap:0;padding:0;background:#000}
+.panel{background:#000;border-right:1px solid #2f3336;padding:18px;min-height:640px}
+.panel:last-child{border-right:0}.panel h3{margin:22px 0 10px;font-size:16px;color:#fff}
+#risk,#verdict{text-align:center;font-weight:900;font-size:17px;padding:16px;border-radius:16px;margin-bottom:10px}
+.good{background:rgba(0,186,124,.12);color:#00ba7c;border:1px solid #00ba7c}
+.bad{background:rgba(244,33,46,.12);color:#f4212e;border:1px solid #f4212e}
+.wait{background:#16181c;color:#e7e9ea;border:1px solid #2f3336}
+canvas{width:100%;height:320px;background:#000;border:1px solid #2f3336;border-radius:16px}
 .row{display:flex;justify-content:space-between;gap:10px;padding:5px 0;font-family:'JetBrains Mono',monospace;font-size:12px}
-.modes{display:flex;gap:10px;padding:14px 14px 0}.mode{flex:1;padding:15px;font-weight:900;border-radius:14px;background:#101722}
-.mode.on{background:linear-gradient(90deg,#00a86b,#00e5a0);color:#03130c;border:0;box-shadow:0 10px 28px rgba(0,229,160,.25)}
-.buy{width:48%;background:linear-gradient(90deg,#00a86b,#16e39a);border:0;font-weight:900;padding:14px;color:#03130c}
-.sell{width:48%;background:linear-gradient(90deg,#e11d48,#ff4d6d);border:0;font-weight:900;padding:14px}
-label{font-size:12px;color:#93a1b5;font-weight:700}input,select.full{width:100%;margin:6px 0 12px}
-.stat{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:12px 0}
-.stat div{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);padding:11px;border-radius:14px;text-align:center;font-size:11px;color:#93a1b5}
-.stat b{display:block;font-size:16px;color:#fff;margin-top:3px}.ind{font-size:13px;line-height:1.9}
-.scanBtn{width:100%;background:linear-gradient(90deg,#00a86b,#00e5a0);color:#03130c;border:0;font-weight:900;padding:14px}
-.token{width:100%;margin:10px 0;font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.65;background:linear-gradient(180deg,#141c2a,#0e141f);border-radius:17px;padding:15px;cursor:pointer;transition:.18s}
-.token:hover{transform:translateY(-2px)}.token.pos{border:1px solid #16e39a}.token.watch{border:1px solid #f0b90b}.token.neg{border:1px solid #ff4d6d}
-.badge{display:inline-block;font-weight:900;font-size:13px;padding:7px 12px;border-radius:9px;margin-bottom:7px}
-.badge.pos{background:#16e39a;color:#03130c}.badge.watch{background:#f0b90b;color:#111}.badge.neg{background:#ff4d6d;color:#fff}
-.created{background:rgba(240,185,11,.07);border:1px solid rgba(240,185,11,.45);border-radius:12px;padding:10px 12px;margin:8px 0;font-size:13px;line-height:1.7}
-.created b{color:#f0b90b}.ageBig{font-size:18px;font-weight:900;color:#fff}
-.box{background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.08);border-radius:17px;padding:16px;margin:12px 0}
-.holders{border:1px solid #8b5cf6}.holder{font-family:'JetBrains Mono',monospace;font-size:11px;line-height:1.55;border-bottom:1px solid rgba(255,255,255,.07);padding:8px 0}
-.holder .pct{font-size:16px;font-weight:900}.hbar{height:7px;background:#1c2535;border-radius:99px;overflow:hidden;margin:4px 0}.hbar i{display:block;height:100%}
-.haddr{word-break:break-all;color:#00e5a0;user-select:all}
-.miniCopy{background:#00a86b;border:0;color:#fff;font-weight:800;padding:6px 11px;border-radius:8px;cursor:pointer;margin-top:4px}
-.addr{word-break:break-all;background:#05080d;border:1px dashed #00e5a0;color:#00e5a0;padding:11px;border-radius:11px;margin:7px 0;font-size:13px;font-weight:700;user-select:all}
-.pk{word-break:break-all;background:#2a0a12;border:1px dashed #ff4d6d;color:#ff8fa3;padding:11px;border-radius:11px;margin:7px 0;font-size:12px;user-select:all;display:none}
-.copyBtn{background:linear-gradient(90deg,#00a86b,#00c985);border:0;font-weight:900;width:100%;padding:12px;margin-top:6px;color:#fff;border-radius:11px;cursor:pointer}
-.linkBtn{display:block;text-align:center;background:#141b28;color:#fff;border:1px solid #263248;padding:11px;border-radius:11px;margin:7px 0;text-decoration:none;font-weight:800}
-.bar{height:8px;background:#1c2535;border-radius:99px;overflow:hidden;margin:5px 0}.bar i{display:block;height:100%;background:linear-gradient(90deg,#f0b90b,#16e39a)}
-.sec{font-weight:900;margin:18px 0 7px;font-size:15px}#swapBox{border:1px solid rgba(22,227,154,.55)}
-#burnerBox{border:1px solid rgba(240,185,11,.6);background:linear-gradient(180deg,rgba(240,185,11,.06),rgba(0,0,0,.28))}
-#autoBtn{width:100%;border:0;font-weight:900;padding:17px;border-radius:14px;color:#fff;cursor:pointer;background:linear-gradient(90deg,#6c3df4,#00c2ff);box-shadow:0 12px 32px rgba(108,61,244,.35)}
-#autoBtn.on{background:linear-gradient(90deg,#e11d48,#f0b90b)}
-.posCard{background:#121a28;border:1px solid #263248;border-radius:14px;padding:12px;margin:9px 0;font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.65}
-.rugOk{color:#16e39a}.rugWarn{color:#f0b90b;font-weight:900}
-#autoStats{background:linear-gradient(135deg,rgba(108,61,244,.22),rgba(0,194,255,.10));border:1px solid rgba(139,92,246,.7);border-radius:17px;padding:16px;margin:12px 0;font-family:'JetBrains Mono',monospace;font-size:13px;line-height:1.95}
+.modes{display:flex;gap:0;border-bottom:1px solid #2f3336}
+.mode{flex:1;padding:16px;font-weight:800;border:0;border-radius:0;background:#000;color:#71767b}
+.mode:hover{background:#16181c;color:#fff}
+.mode.on{background:#000;color:#fff;box-shadow:inset 0 -4px 0 #1d9bf0}
+.buy{width:48%;background:#00ba7c;border:0;font-weight:900;padding:14px;color:#fff}
+.sell{width:48%;background:#f4212e;border:0;font-weight:900;padding:14px;color:#fff}
+label{font-size:12px;color:#71767b;font-weight:700}input,select.full{width:100%;margin:6px 0 12px}
+.stat{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin:12px 0;border:1px solid #2f3336;border-radius:16px;overflow:hidden}
+.stat div{background:#000;padding:12px;text-align:center;font-size:11px;color:#71767b;border-right:1px solid #2f3336}
+.stat div:last-child{border-right:0}.stat b{display:block;font-size:16px;color:#fff;margin-top:3px}
+.ind{font-size:13px;line-height:1.9}
+.scanBtn{width:100%;background:#eff3f4;color:#0f1419;border:0;font-weight:900;padding:14px}
+.scanBtn:hover{background:#d7dbdc}
+.token{width:100%;margin:0;font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.65;background:#000;border-bottom:1px solid #2f3336;padding:16px 4px;cursor:pointer;transition:.15s}
+.token:hover{background:#080808}
+.token.pos{border-left:4px solid #00ba7c}.token.watch{border-left:4px solid #536471}.token.neg{border-left:4px solid #f4212e}
+.badge{display:inline-block;font-weight:900;font-size:13px;padding:7px 12px;border-radius:999px;margin-bottom:7px}
+.badge.pos{background:#00ba7c;color:#fff}.badge.watch{background:#536471;color:#fff}.badge.neg{background:#f4212e;color:#fff}
+.created{background:#16181c;border:1px solid #2f3336;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:13px;line-height:1.7;color:#71767b}
+.created b{color:#e7e9ea}.ageBig{font-size:18px;font-weight:900;color:#fff}
+.box{background:#000;border:1px solid #2f3336;border-radius:16px;padding:16px;margin:12px 0}
+.holders{border-color:#2f3336}.holder{font-family:'JetBrains Mono',monospace;font-size:11px;line-height:1.55;border-bottom:1px solid #2f3336;padding:8px 0}
+.holder .pct{font-size:16px;font-weight:900}.hbar{height:6px;background:#2f3336;border-radius:99px;overflow:hidden;margin:4px 0}.hbar i{display:block;height:100%}
+.haddr{word-break:break-all;color:#1d9bf0;user-select:all}
+.miniCopy{background:#eff3f4;border:0;color:#0f1419;font-weight:800;padding:6px 12px;border-radius:999px;cursor:pointer;margin-top:4px}
+.addr{word-break:break-all;background:#16181c;border:1px solid #2f3336;color:#e7e9ea;padding:11px;border-radius:12px;margin:7px 0;font-size:13px;font-weight:700;user-select:all}
+.pk{word-break:break-all;background:rgba(244,33,46,.08);border:1px dashed #f4212e;color:#ff8fa3;padding:11px;border-radius:12px;margin:7px 0;font-size:12px;user-select:all;display:none}
+.copyBtn{background:#eff3f4;border:0;font-weight:900;width:100%;padding:12px;margin-top:6px;color:#0f1419;border-radius:999px;cursor:pointer}
+.copyBtn:hover{background:#d7dbdc}
+.linkBtn{display:block;text-align:center;background:#000;color:#1d9bf0;border:1px solid #2f3336;padding:11px;border-radius:999px;margin:7px 0;text-decoration:none;font-weight:800}
+.linkBtn:hover{background:rgba(29,155,240,.1)}
+.bar{height:6px;background:#2f3336;border-radius:99px;overflow:hidden;margin:5px 0}.bar i{display:block;height:100%;background:#eff3f4}
+.sec{font-weight:900;margin:18px 0 7px;font-size:16px;color:#fff}
+#swapBox,#burnerBox{border-color:#2f3336;background:#000}
+#autoBtn{width:100%;border:0;font-weight:900;padding:17px;border-radius:999px;color:#0f1419;cursor:pointer;background:#eff3f4}
+#autoBtn:hover{background:#d7dbdc}#autoBtn.on{background:#f4212e;color:#fff}
+.posCard{background:#000;border:1px solid #2f3336;border-radius:16px;padding:12px;margin:9px 0;font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.65}
+.rugOk{color:#00ba7c}.rugWarn{color:#f4212e;font-weight:900}
+#autoStats{background:#16181c;border:1px solid #2f3336;border-radius:16px;padding:16px;margin:12px 0;font-family:'JetBrains Mono',monospace;font-size:13px;line-height:1.95}
 #autoStats .big{font-size:28px;font-weight:900}
-#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#16e39a;color:#03130c;font-weight:900;padding:13px 24px;border-radius:12px;display:none;z-index:99}
-::-webkit-scrollbar{width:9px}::-webkit-scrollbar-thumb{background:#263248;border-radius:99px}
-@media(max-width:1000px){.grid{grid-template-columns:1fr;padding:10px}.modes{flex-direction:column;padding:10px 10px 0}.panel{min-height:auto;padding:15px}.stat{grid-template-columns:repeat(2,1fr)}}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#1d9bf0;color:#fff;font-weight:900;padding:13px 24px;border-radius:12px;display:none;z-index:99}
+::-webkit-scrollbar{width:9px}::-webkit-scrollbar-thumb{background:#2f3336;border-radius:99px}
+@media(max-width:1000px){.grid{grid-template-columns:1fr}.panel{border-right:0;border-bottom:1px solid #2f3336;min-height:auto;padding:15px}.modes{flex-direction:column}.stat{grid-template-columns:repeat(2,1fr)}}
 </style></head><body>
 <div id="toast">📋 Copied!</div>
 <header><div class="logo">ASTRA <span>BOT</span></div>
@@ -73,7 +82,7 @@ label{font-size:12px;color:#93a1b5;font-weight:700}input,select.full{width:100%;
 <h3>Scanner</h3><div class="small">🟢 GREEN &nbsp; 🟡 WATCH &nbsp; 🔴 NEGATIVE, ikaw magbuot</div>
 <div id="scan" class="small"></div><h3>Journal</h3><div id="journal" class="small"></div></section>
 <section class="panel"><h3>Indicators 1m</h3><div class="ind" id="ind">Loading...</div>
-<h3>Order Book</h3><div id="asks"></div><hr style="border-color:#222"><div id="bids"></div>
+<h3>Order Book</h3><div id="asks"></div><hr style="border-color:#2f3336"><div id="bids"></div>
 <h3>🤖 Bot Log</h3><div id="log" class="small"></div></section>
 <section class="panel">
 <div class="box" id="burnerBox"><b>🔥 BURNER WALLET — $10 BOT</b><br>
@@ -83,25 +92,25 @@ label{font-size:12px;color:#93a1b5;font-weight:700}input,select.full{width:100%;
 <div class="small">Balance: <b id="burnerBalTxt">0.0000 SOL</b> &nbsp; <span id="libStatus"></span></div>
 <button class="copyBtn" onclick="copyBurnerAddr()">📋 COPY BURNER ADDRESS</button>
 <button class="copyBtn" onclick="createBurner()">➕ CREATE BURNER WALLET</button>
-<button class="copyBtn" style="background:#1a2029;border:1px solid #2a3342" onclick="refreshBurner()">🔄 CHECK BALANCE</button>
-<hr style="border-color:#222"><b>🔑 PRIVATE KEY BACKUP</b><br>
+<button class="copyBtn" style="background:#000;color:#e7e9ea;border:1px solid #536471" onclick="refreshBurner()">🔄 CHECK BALANCE</button>
+<hr style="border-color:#2f3336"><b>🔑 PRIVATE KEY BACKUP</b><br>
 <span class="small red">⚠️ Ayaw screenshot, ayaw share bisan kinsa. Pang-import ra sa Phantom.</span>
 <div class="pk" id="pkBox"></div>
-<button class="copyBtn" style="background:#f6465d" onclick="togglePK()">👁️ SHOW / HIDE PRIVATE KEY</button>
-<button class="copyBtn" style="background:#6c3df4" onclick="copyPK()">📋 COPY PRIVATE KEY</button>
-<button class="copyBtn" style="background:#1a2029;border:1px solid #2a3342" onclick="downloadBackup()">⬇️ DOWNLOAD BACKUP .TXT</button>
-<hr style="border-color:#222">
+<button class="copyBtn" style="background:#f4212e;color:#fff" onclick="togglePK()">👁️ SHOW / HIDE PRIVATE KEY</button>
+<button class="copyBtn" style="background:#000;color:#e7e9ea;border:1px solid #536471" onclick="copyPK()">📋 COPY PRIVATE KEY</button>
+<button class="copyBtn" style="background:#000;color:#e7e9ea;border:1px solid #536471" onclick="downloadBackup()">⬇️ DOWNLOAD BACKUP .TXT</button>
+<hr style="border-color:#2f3336">
 <label>Per trade SOL (~$0.76)</label><input id="autoSol" type="number" value="0.013" step="0.001">
 <label>Max positions</label><input id="autoMax" type="number" value="3" min="1" max="3">
 <button id="autoBtn" onclick="toggleAuto()">🤖 ACTIVATE AUTO BOT</button>
 <div id="autoStats">🤖 AUTO BOT PnL<br><span class="small">Loading...</span></div>
 <div id="positions"></div>
-<hr style="border-color:#222"><b>💸 WITHDRAW PROFIT</b>
+<hr style="border-color:#2f3336"><b>💸 WITHDRAW PROFIT</b>
 <label>Imo main wallet address (Phantom/ 【entity-OKX¦canonical_name=OKX】 Solana)</label>
 <input id="mainWallet" placeholder="Paste main Solana address">
 <label>Pila SOL i-withdraw?</label><input id="wdSol" type="number" step="0.001" placeholder="0.01">
-<button class="copyBtn" style="background:#f0b90b;color:#000" onclick="withdraw(false)">💸 WITHDRAW TO MAIN WALLET</button>
-<button class="copyBtn" style="background:#f6465d" onclick="withdraw(true)">🚨 WITHDRAW ALL (keep 0.003 fee)</button>
+<button class="copyBtn" onclick="withdraw(false)">💸 WITHDRAW TO MAIN WALLET</button>
+<button class="copyBtn" style="background:#f4212e;color:#fff" onclick="withdraw(true)">🚨 WITHDRAW ALL (keep 0.003 fee)</button>
 <div id="wdStatus" class="small"></div></div>
 <h3>🔍 Token Scanner</h3><input id="tokenAddr" placeholder="Paste token address">
 <button class="scanBtn" onclick="scanToken()">SCAN TOKEN</button>
@@ -112,7 +121,7 @@ label{font-size:12px;color:#93a1b5;font-weight:700}input,select.full{width:100%;
 <button class="copyBtn" onclick="connectSol()">👛 CONNECT PHANTOM / 【entity-OKX¦canonical_name=OKX】</button>
 <label>Pila SOL?</label><input id="swapSol" type="number" value="0.05" step="0.01">
 <label>Slippage</label><select id="swapSlip" class="full"><option value="100">1%</option><option value="300" selected>3%</option><option value="1000">10% pre-grad</option><option value="2000">20% risky</option></select>
-<button class="copyBtn" style="background:#f0b90b;color:#000" onclick="doSwap()">🚀 SWAP NOW — REAL SOL</button>
+<button class="copyBtn" onclick="doSwap()">🚀 SWAP NOW — REAL SOL</button>
 <div id="swapStatus" class="small"></div></div>
 <div id="tokenActions"></div>
 <h3>Paper CEX</h3><label>Balance</label><input id="bal" type="number" value="1000">
@@ -133,15 +142,9 @@ let profit=journal.reduce((s,t)=>s+t.usd,0);
 const $=id=>document.getElementById(id),PAIRS=['XBTUSD','ETHUSD','SOLUSD','XRPUSD'];
 const RPCS=['https://api.mainnet-beta.solana.com','https://solana-rpc.publicnode.com','https://rpc.ankr.com/solana'];
 const WSOL='So11111111111111111111111111111111111111112';
-/* 🌐 LANGUAGE */
 const TR={
 "Connect Wallet":{en:"Connect Wallet",tl:"Ikonekta Wallet",bs:"Connect Wallet"},
 "Direction":{en:"Direction",tl:"Direksyon",bs:"Direction"},
-"Win Rate":{en:"Win Rate",tl:"Win Rate",bs:"Win Rate"},
-"Scanner":{en:"Scanner",tl:"Scanner",bs:"Scanner"},
-"Journal":{en:"Journal",tl:"Journal",bs:"Journal"},
-"Indicators 1m":{en:"Indicators 1m",tl:"Indicators 1m",bs:"Indicators 1m"},
-"Order Book":{en:"Order Book",tl:"Order Book",bs:"Order Book"},
 "Bot ra mo-control ani. Ayaw butangi dako. 🚨 Rug radar kada 5s.":{en:"Only the bot controls this. Do not fund it big. 🚨 Rug radar every 5s.",tl:"Bot lang ang may control nito. Huwag lagyan ng malaki. 🚨 Rug radar kada 5s.",bs:"Bot ra mo-control ani. Ayaw butangi dako. 🚨 Rug radar kada 5s."},
 "BURNER ADDRESS (diri padala SOL):":{en:"BURNER ADDRESS (send SOL here):",tl:"BURNER ADDRESS (dito ipadala SOL):",bs:"BURNER ADDRESS (diri padala SOL):"},
 "No burner yet — click CREATE ubos":{en:"No burner yet — click CREATE below",tl:"Wala pang burner — i-click CREATE sa baba",bs:"No burner yet — click CREATE ubos"},
@@ -153,25 +156,20 @@ const TR={
 "📋 COPY PRIVATE KEY":{en:"📋 COPY PRIVATE KEY",tl:"📋 KOPYAHIN PRIVATE KEY",bs:"📋 COPY PRIVATE KEY"},
 "⬇️ DOWNLOAD BACKUP .TXT":{en:"⬇️ DOWNLOAD BACKUP .TXT",tl:"⬇️ I-DOWNLOAD BACKUP .TXT",bs:"⬇️ DOWNLOAD BACKUP .TXT"},
 "Per trade SOL (~$0.76)":{en:"Per trade SOL (~$0.76)",tl:"Bawat trade SOL (~$0.76)",bs:"Per trade SOL (~$0.76)"},
-"Max positions":{en:"Max positions",tl:"Max positions",bs:"Max positions"},
 "🤖 ACTIVATE AUTO BOT":{en:"🤖 ACTIVATE AUTO BOT",tl:"🤖 I-ACTIVATE AUTO BOT",bs:"🤖 ACTIVATE AUTO BOT"},
 "🛑 AUTO BOT ACTIVE — click to STOP":{en:"🛑 AUTO BOT ACTIVE — click to STOP",tl:"🛑 AUTO BOT ACTIVE — i-click para STOP",bs:"🛑 AUTO BOT ACTIVE — click to STOP"},
 "💸 WITHDRAW PROFIT":{en:"💸 WITHDRAW PROFIT",tl:"💸 I-WITHDRAW KITA",bs:"💸 WITHDRAW PROFIT"},
-"Imo main wallet address (Phantom/ OKX Solana)":{en:"Your main wallet address (Phantom/ OKX Solana)",tl:"Main wallet address mo (Phantom/ OKX Solana)",bs:"Imo main wallet address (Phantom/ OKX Solana)"},
+"Imo main wallet address (Phantom/ 【entity-OKX¦canonical_name=OKX】 Solana)":{en:"Your main wallet address (Phantom/ 【entity-OKX¦canonical_name=OKX】 Solana)",tl:"Main wallet address mo (Phantom/ OKX Solana)",bs:"Imo main wallet address (Phantom/ OKX Solana)"},
 "Pila SOL i-withdraw?":{en:"How much SOL to withdraw?",tl:"Magkanong SOL i-withdraw?",bs:"Pila SOL i-withdraw?"},
 "💸 WITHDRAW TO MAIN WALLET":{en:"💸 WITHDRAW TO MAIN WALLET",tl:"💸 I-WITHDRAW SA MAIN WALLET",bs:"💸 WITHDRAW TO MAIN WALLET"},
 "🚨 WITHDRAW ALL (keep 0.003 fee)":{en:"🚨 WITHDRAW ALL (keep 0.003 fee)",tl:"🚨 I-WITHDRAW LAHAT (magtira 0.003 fee)",bs:"🚨 WITHDRAW ALL (keep 0.003 fee)"},
-"🔍 Token Scanner":{en:"🔍 Token Scanner",tl:"🔍 Token Scanner",bs:"🔍 Token Scanner"},
 "SCAN TOKEN":{en:"SCAN TOKEN",tl:"I-SCAN TOKEN",bs:"SCAN TOKEN"},
 "PICK A TOKEN":{en:"PICK A TOKEN",tl:"PUMILI NG TOKEN",bs:"PICK A TOKEN"},
-"💱 DIRECT SWAP (manual)":{en:"💱 DIRECT SWAP (manual)",tl:"💱 DIRECT SWAP (manual)",bs:"💱 DIRECT SWAP (manual)"},
 "Wallet not connected":{en:"Wallet not connected",tl:"Hindi pa connected wallet",bs:"Wallet not connected"},
-"👛 CONNECT PHANTOM / OKX":{en:"👛 CONNECT PHANTOM / OKX",tl:"👛 IKONEKTA PHANTOM / OKX",bs:"👛 CONNECT PHANTOM / OKX"},
+"👛 CONNECT PHANTOM / OKX":{en:"👛 CONNECT PHANTOM / OKX",tl:"👛 IKONEKTA PHANTOM / 【entity-OKX¦canonical_name=OKX】",bs:"👛 CONNECT PHANTOM / 【entity-OKX¦canonical_name=OKX】"},
 "Pila SOL?":{en:"How much SOL?",tl:"Magkanong SOL?",bs:"Pila SOL?"},
 "🚀 SWAP NOW — REAL SOL":{en:"🚀 SWAP NOW — REAL SOL",tl:"🚀 SWAP NA — REAL SOL",bs:"🚀 SWAP NOW — REAL SOL"},
-"Paper CEX":{en:"Paper CEX",tl:"Paper CEX",bs:"Paper CEX"},
-"Margin":{en:"Margin",tl:"Margin",bs:"Margin"},"Leverage":{en:"Leverage",tl:"Leverage",bs:"Leverage"},
-"Profit:":{en:"Profit:",tl:"Kita:",bs:"Profit:"},"Stats:":{en:"Stats:",tl:"Stats:",bs:"Stats:"},
+"Profit:":{en:"Profit:",tl:"Kita:",bs:"Profit:"},
 "No open trade":{en:"No open trade",tl:"Walang open trade",bs:"No open trade"},
 "CLOSE NOW":{en:"CLOSE NOW",tl:"ISARA NA",bs:"CLOSE NOW"},
 "Loading...":{en:"Loading...",tl:"Naglo-load...",bs:"Loading..."},
@@ -179,7 +177,6 @@ const TR={
 "No open auto positions":{en:"No open auto positions",tl:"Walang open auto positions",bs:"Walay open auto positions"},
 "AUTO BOT PnL — naa bay agi?":{en:"AUTO BOT PnL — any progress?",tl:"AUTO BOT PnL — may kita ba?",bs:"AUTO BOT PnL — naa bay agi?"},
 "Realized (nahalin na):":{en:"Realized (already sold):",tl:"Realized (nabenta na):",bs:"Realized (nahalin na):"},
-"Open PnL:":{en:"Open PnL:",tl:"Open PnL:",bs:"Open PnL:"},
 "Spent sa sells:":{en:"Spent on sells:",tl:"Ginastos sa sells:",bs:"Spent sa sells:"},
 "Returned:":{en:"Returned:",tl:"Bumalik:",bs:"Returned:"},
 "Wins:":{en:"Wins:",tl:"Panalo:",bs:"Wins:"},"Losses:":{en:"Losses:",tl:"Talo:",bs:"Losses:"},
@@ -192,41 +189,23 @@ const TR={
 "📋 COPY TOKEN ADDRESS":{en:"📋 COPY TOKEN ADDRESS",tl:"📋 KOPYAHIN TOKEN ADDRESS",bs:"📋 COPY TOKEN ADDRESS"},
 "📋 COPY GIHAPON — RISK NIMO":{en:"📋 COPY ANYWAY — YOUR RISK",tl:"📋 KOPYAHIN PA RIN — RISK MO",bs:"📋 COPY GIHAPON — RISK NIMO"},
 "📋 COPY ADDRESS":{en:"📋 COPY ADDRESS",tl:"📋 KOPYAHIN ADDRESS",bs:"📋 COPY ADDRESS"},
-"📋 COPY":{en:"📋 COPY",tl:"📋 KOPYAHIN",bs:"📋 COPY"},
 "Date Created:":{en:"Date Created:",tl:"Petsa Ginawa:",bs:"Date Created:"},
 "Time Created:":{en:"Time Created:",tl:"Oras Ginawa:",bs:"Time Created:"},
-"🚀 PRE-GRAD":{en:"🚀 PRE-GRAD",tl:"🚀 PRE-GRAD",bs:"🚀 PRE-GRAD"},
-"🎓 GRADUATED":{en:"🎓 GRADUATED",tl:"🎓 GRADUATED",bs:"🎓 GRADUATED"},
-"👥 TOP 10 HOLDERS":{en:"👥 TOP 10 HOLDERS",tl:"👥 TOP 10 HOLDERS",bs:"👥 TOP 10 HOLDERS"},
 "Pinakadako usahay bonding curve/LP.":{en:"Largest is sometimes bonding curve/LP.",tl:"Pinakamalaki minsan bonding curve/LP.",bs:"Pinakadako usahay bonding curve/LP."},
 "Hunting Pump.fun...":{en:"Hunting Pump.fun...",tl:"Naghahanap Pump.fun...",bs:"Hunting Pump.fun..."},
 "CHECKING...":{en:"CHECKING...",tl:"CHINE-CHECK...",bs:"CHECKING..."}
 };
-let lang=localStorage.getItem('astraLang')||'en';
-let origText=new WeakMap(),langBusy=false;
-function translateStr(s){
-let out=s;
-Object.keys(TR).sort((a,b)=>b.length-a.length).forEach(k=>{
-if(out.includes(k))out=out.split(k).join(TR[k][lang]||k)});
-return out}
-function applyLang(l){
-lang=l||'en';localStorage.setItem('astraLang',lang);
-if($('langSel'))$('langSel').value=lang;
-langBusy=true;
-let walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
-let nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
-nodes.forEach(n=>{
-if(n.parentElement&&['SCRIPT','STYLE'].includes(n.parentElement.tagName))return;
-if(!origText.has(n))origText.set(n,n.nodeValue);
-n.nodeValue=translateStr(origText.get(n))});
-document.querySelectorAll('[placeholder]').forEach(el=>{
-if(!el.dataset.origPh)el.dataset.origPh=el.placeholder;
-el.placeholder=translateStr(el.dataset.origPh)});
+let lang=localStorage.getItem('astraLang')||'en',origText=new WeakMap(),langBusy=false;
+function translateStr(s){let out=s;Object.keys(TR).sort((a,b)=>b.length-a.length).forEach(k=>{if(out.includes(k))out=out.split(k).join(TR[k][lang]||k)});return out}
+function applyLang(l){lang=l||'en';localStorage.setItem('astraLang',lang);if($('langSel'))$('langSel').value=lang;langBusy=true;
+let walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),nodes=[];
+while(walker.nextNode())nodes.push(walker.currentNode);
+nodes.forEach(n=>{if(n.parentElement&&['SCRIPT','STYLE'].includes(n.parentElement.tagName))return;
+if(!origText.has(n))origText.set(n,n.nodeValue);n.nodeValue=translateStr(origText.get(n))});
+document.querySelectorAll('[placeholder]').forEach(el=>{if(!el.dataset.origPh)el.dataset.origPh=el.placeholder;el.placeholder=translateStr(el.dataset.origPh)});
 setTimeout(()=>langBusy=false,50)}
 let langTimer=null;
-new MutationObserver(()=>{if(langBusy)return;
-clearTimeout(langTimer);langTimer=setTimeout(()=>applyLang(lang),120)})
-.observe(document.body,{childList:true,subtree:true});
+new MutationObserver(()=>{if(langBusy)return;clearTimeout(langTimer);langTimer=setTimeout(()=>applyLang(lang),120)}).observe(document.body,{childList:true,subtree:true});
 function log(m){$('log').innerHTML='<div>'+new Date().toLocaleTimeString()+' '+m+'</div>'+$('log').innerHTML}
 function money(v){return(v>=0?'+$':'-$')+Math.abs(v).toFixed(2)}
 function fmt(v){return v==null||isNaN(v)?'-':'$'+Number(v).toLocaleString(undefined,{maximumFractionDigits:0})}
@@ -305,7 +284,7 @@ let tx=new solanaWeb3.Transaction().add(solanaWeb3.SystemProgram.transfer({
 fromPubkey:burner.publicKey,toPubkey:new solanaWeb3.PublicKey(dest),lamports:Math.floor(amt*1e9)}));
 tx.feePayer=burner.publicKey;tx.recentBlockhash=(await c.getLatestBlockhash()).blockhash;
 tx.sign(burner);let sig=await c.sendRawTransaction(tx.serialize());
-$('wdStatus').innerHTML='✅ SENT '+amt.toFixed(4)+' SOL <a target="_blank" style="color:#0ecb81" href="https://solscan.io/tx/'+sig+'">Solscan ↗</a>';
+$('wdStatus').innerHTML='✅ SENT '+amt.toFixed(4)+' SOL <a target="_blank" style="color:#00ba7c" href="https://solscan.io/tx/'+sig+'">Solscan ↗</a>';
 log('WITHDRAW '+amt.toFixed(4)+' SOL '+sig);setTimeout(refreshBurner,4000);
 }catch(e){$('wdStatus').textContent='❌ '+e.message}}
 async function holderStats(mint){
@@ -319,7 +298,7 @@ $('holdersBox').innerHTML='<div class="box holders">👥 <b>TOP 10 HOLDERS</b><b
 try{let h=await holderStats(mint);
 let verdict=h.top1>=20||h.top10>=60?'🔴 RUG RISK':h.top1>=10||h.top10>=40?'🟡 BANTAY':'🟢 OK spread';
 $('holdersBox').innerHTML='<div class="box holders">👥 <b>TOP 10 HOLDERS</b><br><b>'+verdict+'</b><br>Top1 <b>'+h.top1.toFixed(2)+'%</b> Top10 <b>'+h.top10.toFixed(2)+'%</b><br><span class="small">Pinakadako usahay bonding curve/LP.</span>'+
-h.rows.map((r,i)=>{let c=r.pct>=20?'#f6465d':r.pct>=10?'#f0b90b':'#0ecb81';
+h.rows.map((r,i)=>{let c=r.pct>=20?'#f4212e':r.pct>=10?'#ffd400':'#00ba7c';
 return'<div class="holder"><b>#'+(i+1)+'</b> <span class="pct" style="color:'+c+'">'+r.pct.toFixed(2)+'%</span> '+Number(r.amt).toLocaleString(undefined,{maximumFractionDigits:0})+' tokens<div class="hbar"><i style="width:'+Math.min(100,r.pct)+'%;background:'+c+'"></i></div>👛<br><span class="haddr">'+r.owner+'</span><br><button class="miniCopy" onclick="copyAddr(\''+r.owner+'\',event)">📋 Copy</button> <a class="miniCopy" style="text-decoration:none" target="_blank" href="https://solscan.io/account/'+r.owner+'">Solscan ↗</a></div>'}).join('')+'</div>';
 }catch(e){$('holdersBox').innerHTML='<div class="box holders">👥 RPC busy, click again. <a class="linkBtn" target="_blank" href="https://solscan.io/token/'+mint+'#holders">Solscan holders ↗</a></div>'}}
 async function jupQuote(input,output,amount,slip){
@@ -338,23 +317,17 @@ return{q,sig}}
 function renderAutoStats(){
 let el=$('autoStats');if(!el)return;
 let sells=journal.filter(t=>t.side=='auto'&&t.solBack!=null);
-let spent=sells.reduce((s,t)=>s+(t.solSpent||0),0);
-let returned=sells.reduce((s,t)=>s+(t.solBack||0),0);
-let realized=returned-spent;
-let wins=sells.filter(t=>t.solBack>t.solSpent).length;
-let losses=sells.filter(t=>t.solBack<=t.solSpent).length;
+let spent=sells.reduce((s,t)=>s+(t.solSpent||0),0),returned=sells.reduce((s,t)=>s+(t.solBack||0),0);
+let realized=returned-spent,wins=sells.filter(t=>t.solBack>t.solSpent).length,losses=sells.filter(t=>t.solBack<=t.solSpent).length;
 let openSpent=positions.reduce((s,p)=>s+p.solSpent,0);
 let openPnlSol=positions.reduce((s,p)=>s+p.solSpent*((p.pnl||0)/100),0);
-let openPct=openSpent?openPnlSol/openSpent*100:0;
-let total=realized+openPnlSol;
-function sol(v){return(v>=0?'+':'')+v.toFixed(4)+' SOL'}
-function cls(v){return v>=0?'green':'red'}
+let openPct=openSpent?openPnlSol/openSpent*100:0,total=realized+openPnlSol;
+function sol(v){return(v>=0?'+':'')+v.toFixed(4)+' SOL'}function cls(v){return v>=0?'green':'red'}
 el.innerHTML='🤖 <b>AUTO BOT PnL — naa bay agi?</b><br>'+
 '<span class="big '+cls(total)+'">'+(total>=0?'🟢 ':'🔴 ')+sol(total)+'</span><br>'+
 '✅ Realized (nahalin na): <b class="'+cls(realized)+'">'+sol(realized)+'</b><br>'+
 '📦 Open PnL: <b class="'+cls(openPnlSol)+'">'+sol(openPnlSol)+' ('+(openPct>=0?'+':'')+openPct.toFixed(1)+'%)</b><br>'+
-'💸 Spent sa sells: '+spent.toFixed(4)+' SOL<br>'+
-'💰 Returned: '+returned.toFixed(4)+' SOL<br>'+
+'💸 Spent sa sells: '+spent.toFixed(4)+' SOL<br>💰 Returned: '+returned.toFixed(4)+' SOL<br>'+
 '🏆 Wins: <b class="green">'+wins+'</b> &nbsp; 💀 Losses: <b class="red">'+losses+'</b>'+
 (sells.length?' &nbsp; Win rate: '+(wins/sells.length*100).toFixed(0)+'%':'')+'<br>'+
 '👛 Burner balance: <b>'+burnerBal.toFixed(4)+' SOL</b><br>'+
@@ -365,7 +338,7 @@ $('positions').innerHTML=positions.length?'<b>📦 Open positions ('+positions.l
 '<div class="posCard"><b>'+p.symbol+'</b> '+(p.pnl!=null?'<span class="'+(p.pnl>=0?'green':'red')+'">'+(p.pnl>=0?'+':'')+p.pnl.toFixed(1)+'% ('+(p.solSpent*p.pnl/100>=0?'+':'')+(p.solSpent*p.pnl/100).toFixed(4)+' SOL)</span>':'')+
 '<br>Spent '+p.solSpent+' SOL'+(p.rugInfo?'<br><span class="'+(p.rugWarn?'rugWarn':'rugOk')+'">🚨 '+p.rugInfo+'</span>':'')+
 '<br><span class="haddr">'+p.mint+'</span><br>'+
-'<button class="miniCopy" style="background:#f6465d" onclick="sellPosition('+i+',\'MANUAL\')">SELL NOW</button></div>').join('')
+'<button class="miniCopy" style="background:#f4212e;color:#fff" onclick="sellPosition('+i+',\'MANUAL\')">SELL NOW</button></div>').join('')
 :'<div class="small">No open auto positions</div>'}
 function toggleAuto(){
 if(!burner)return alert('Create burner + fund $10 una boss');
@@ -376,19 +349,16 @@ window.rugTimer=setInterval(()=>{if(auto&&positions.length)monitorPositions()},5
 else if(window.rugTimer)clearInterval(window.rugTimer)}
 async function autoTick(){
 if(!auto||autoBusy)return;autoBusy=true;
-try{await monitorPositions();
-if(auto&&positions.length<+$('autoMax').value)await huntBuy();
+try{await monitorPositions();if(auto&&positions.length<+$('autoMax').value)await huntBuy();
 }catch(e){log('Auto error '+e.message)}
 autoBusy=false;if(auto)setTimeout(autoTick,20000)}
 async function huntBuy(){
 await refreshBurner();let per=+$('autoSol').value;
 if(burnerBal<per+0.003){log('Auto: kulang burner balance');return}
 let cand=candidates.filter(x=>x.sig.can&&x.sc>=75&&x.age>=5&&x.age<=360&&
-!positions.some(p=>p.mint==x.p.baseToken.address)&&
-(x.type=='pre'||(x.liq>=25000))).sort((a,b)=>b.sc-a.sc);
+!positions.some(p=>p.mint==x.p.baseToken.address)&&(x.type=='pre'||(x.liq>=25000))).sort((a,b)=>b.sc-a.sc);
 if(!cand.length){log('Auto: walay green 75+ candidate, wait');return}
-for(let x of cand.slice(0,3)){
-let mint=x.p.baseToken.address;
+for(let x of cand.slice(0,3)){let mint=x.p.baseToken.address;
 try{let h=await holderStats(mint);
 log('Check '+x.p.baseToken.symbol+' top1 '+h.top1.toFixed(1)+'% top10 '+h.top10.toFixed(1)+'%');
 let ok=x.type=='pre'?(h.top10<85):(h.top1<10&&h.top10<40);
@@ -396,30 +366,25 @@ if(!ok){log('Skip '+x.p.baseToken.symbol+' holders risky');continue}
 log('🤖 BUY '+x.p.baseToken.symbol+' '+per+' SOL score '+x.sc);
 let r=await burnerSwap(WSOL,mint,Math.floor(per*1e9),x.type=='pre'?1000:300);
 positions.push({mint,symbol:x.p.baseToken.symbol,solSpent:per,tokenRaw:+r.q.outAmount,
-entryPrice:+x.p.priceUsd,peakPrice:+x.p.priceUsd,
-entryLiq:x.p.liquidity?.usd||0,peakLiq:x.p.liquidity?.usd||0,
+entryPrice:+x.p.priceUsd,peakPrice:+x.p.priceUsd,entryLiq:x.p.liquidity?.usd||0,peakLiq:x.p.liquidity?.usd||0,
 time:Date.now(),tookProfit:false,pnl:0,rugInfo:'watching...'});
 savePos();log('✅ BOUGHT '+x.p.baseToken.symbol+' tx '+r.sig);refreshBurner();return;
 }catch(e){log('Buy fail '+x.p.baseToken.symbol+' '+e.message)}}}
 async function monitorPositions(){
 if(rugBusy)return;rugBusy=true;
-try{
-for(let i=positions.length-1;i>=0;i--){let p=positions[i];if(!p)continue;
+try{for(let i=positions.length-1;i>=0;i--){let p=positions[i];if(!p)continue;
 try{let j=await(await fetch('https://api.dexscreener.com/latest/dex/tokens/'+p.mint)).json();
 let pair=(j.pairs||[]).sort((a,b)=>(b.liquidity?.usd||0)-(a.liquidity?.usd||0))[0];
 if(!pair){log('🚨 RUG? '+p.symbol+' pair nawala');await sellPosition(i,'🚨 RUG pair gone',1,true);continue}
 let price=+pair.priceUsd,liq=pair.liquidity?.usd||0;
 p.pnl=(price-p.entryPrice)/p.entryPrice*100;
-p.peakPrice=Math.max(p.peakPrice||p.entryPrice,price);
-p.peakLiq=Math.max(p.peakLiq||p.entryLiq||liq,liq);
+p.peakPrice=Math.max(p.peakPrice||p.entryPrice,price);p.peakLiq=Math.max(p.peakLiq||p.entryLiq||liq,liq);
 let liqDrop=p.peakLiq?(p.peakLiq-liq)/p.peakLiq*100:0;
 let priceFromPeak=p.peakPrice?(p.peakPrice-price)/p.peakPrice*100:0;
-let ch5=pair.priceChange?.m5||0;
-let b5=pair.txns?.m5?.buys||0,s5=pair.txns?.m5?.sells||0;
+let ch5=pair.priceChange?.m5||0,b5=pair.txns?.m5?.buys||0,s5=pair.txns?.m5?.sells||0;
 let sellPct=(b5+s5)>=10?s5/(b5+s5)*100:0;
 p.rugInfo='liq '+fmt(liq)+' (-'+liqDrop.toFixed(0)+'%) 5m '+ch5.toFixed(1)+'% sellers '+sellPct.toFixed(0)+'%';
-p.rugWarn=liqDrop>=15||ch5<=-7||sellPct>=60;
-savePos();
+p.rugWarn=liqDrop>=15||ch5<=-7||sellPct>=60;savePos();
 let rug='';
 if(liq>0&&liq<5000)rug='🚨 RUG liq ubos $5k';
 else if(liqDrop>=30)rug='🚨 RUG liquidity -'+liqDrop.toFixed(0)+'%';
@@ -437,11 +402,8 @@ else if(ageMin>=30&&Math.abs(p.pnl)<5)await sellPosition(i,'⏰ 30min no move');
 async function sellPosition(i,why,frac=1,emergency=false){
 let p=positions[i];if(!p||!burner)return;
 try{log((emergency?'🚨 EMERGENCY SELL ':'🤖 SELL ')+p.symbol+' '+why);
-let amt=Math.floor(p.tokenRaw*frac);
-let r=await burnerSwap(p.mint,WSOL,amt,emergency?3000:1000);
-let solBack=+r.q.outAmount/1e9;
-let solSpentPart=p.solSpent*frac;
-let pnlSol=solBack-solSpentPart;
+let amt=Math.floor(p.tokenRaw*frac),r=await burnerSwap(p.mint,WSOL,amt,emergency?3000:1000);
+let solBack=+r.q.outAmount/1e9,solSpentPart=p.solSpent*frac,pnlSol=solBack-solSpentPart;
 log('✅ SOLD '+p.symbol+' ~'+solBack.toFixed(4)+' SOL PnL '+(pnlSol>=0?'+':'')+pnlSol.toFixed(4)+' tx '+r.sig);
 journal.push({pair:p.symbol,side:'auto',usd:0,solSpent:solSpentPart,solBack:solBack,pnlSol:pnlSol,
 why:why+' '+(pnlSol>=0?'🟢 +':'🔴 ')+pnlSol.toFixed(4)+'SOL',time:Date.now()});
@@ -461,7 +423,7 @@ let q=await jupQuote(WSOL,mint,Math.floor(sol*1e9),slip);
 if(!confirm('REAL SWAP\n'+sol+' SOL → ~'+(+q.outAmount/1e6).toLocaleString()+' tokens\nPadayon?'))return;
 let tx=await jupTx(q,solPubkey);$('swapStatus').textContent='Approve wallet...';
 let sent=await solWallet.signAndSendTransaction(tx);let sig=sent.signature||sent;
-$('swapStatus').innerHTML='✅ <a target="_blank" style="color:#0ecb81" href="https://solscan.io/tx/'+sig+'">Solscan ↗</a>';
+$('swapStatus').innerHTML='✅ <a target="_blank" style="color:#00ba7c" href="https://solscan.io/tx/'+sig+'">Solscan ↗</a>';
 }catch(e){$('swapStatus').textContent='❌ '+e.message}}
 function ema(a,n){let k=2/(n+1),e=a[0];for(let v of a)e=v*k+e*(1-k);return e}
 function rsi(a,n=14){let g=0,l=0;for(let i=a.length-n;i<a.length;i++){let d=a[i]-a[i-1];d>0?g+=d:l-=d}return l==0?100:100-100/(1+g/l)}
@@ -470,8 +432,7 @@ navigator.clipboard.writeText(addr).then(()=>{let t=$('toast');t.style.display='
 t.textContent='📋 Copied '+addr.slice(0,6)+'...'+addr.slice(-6);setTimeout(()=>t.style.display='none',2000)}).catch(()=>prompt('Copy:',addr))}
 function todayCount(){let d=new Date().toDateString();return journal.filter(t=>new Date(t.time).toDateString()==d).length}
 function stats(){renderAutoStats();
-let sells=journal.filter(t=>t.side=='auto'&&t.solBack!=null);
-let w=sells.filter(t=>t.solBack>t.solSpent).length;
+let sells=journal.filter(t=>t.side=='auto'&&t.solBack!=null),w=sells.filter(t=>t.solBack>t.solSpent).length;
 $('sWin').textContent=sells.length?(w/sells.length*100).toFixed(0)+'%':'-';
 $('stats').textContent=todayCount()+'/50';
 $('profit').textContent=money(profit);$('balance').textContent='$'+(+$('bal').value+profit).toFixed(2);
@@ -587,7 +548,7 @@ $('bids').innerHTML=bk.bids.map(a=>'<div class="row green"><span>'+(+a[0]).toFix
 check();stats();if(Date.now()-lastList>20000){lastList=Date.now();refreshList()}}catch(e){}}
 function draw(){let x=$('chart').getContext('2d');x.clearRect(0,0,1000,320);if(!candles.length)return;
 let hi=Math.max(...candles.map(v=>v.h)),lo=Math.min(...candles.map(v=>v.l)),w=1000/candles.length,y=p=>310-(p-lo)/(hi-lo)*300;
-candles.forEach((v,i)=>{x.strokeStyle=x.fillStyle=v.c>=v.o?'#0ecb81':'#f6465d';
+candles.forEach((v,i)=>{x.strokeStyle=x.fillStyle=v.c>=v.o?'#00ba7c':'#f4212e';
 x.beginPath();x.moveTo(i*w+w/2,y(v.h));x.lineTo(i*w+w/2,y(v.l));x.stroke();
 x.fillRect(i*w+1,y(Math.max(v.o,v.c)),Math.max(1,w-2),Math.max(2,Math.abs(y(v.o)-y(v.c))))})}
 async function scanAll(){if(mode!='cex')return;let rs=[];

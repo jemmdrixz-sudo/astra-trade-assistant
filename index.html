@@ -128,12 +128,17 @@ let mode='cex',cur=0,candles=[],open=null,lastList=0,pumpCache={},candidates=[];
 let selectedMint='',solWallet=null,solPubkey='',auto=false,autoBusy=false,burner=null,burnerBal=0,rugBusy=false;
 let positions=JSON.parse(localStorage.getItem('astraPositions')||'[]');
 let journal=JSON.parse(localStorage.getItem('astraJournal')||'[]');
+let cooldown=JSON.parse(localStorage.getItem('astraCooldown')||'{}');
 let profit=journal.reduce((s,t)=>s+(t.usd||0),0);
 const $=id=>document.getElementById(id),PAIRS=['XBTUSD','ETHUSD','SOLUSD','XRPUSD'];
 const RPCS=['https://solana.drpc.org','https://api.mainnet-beta.solana.com','https://solana-rpc.publicnode.com','https://solana.api.onfinality.io/public','https://solana.leorpc.com/?api_key=FREE'];
 const WSOL='So11111111111111111111111111111111111111112';
+function setCooldown(mint,symbol){cooldown[mint]=Date.now()+30*60000;
+localStorage.setItem('astraCooldown',JSON.stringify(cooldown));
+log('COOLDOWN 30mins '+symbol+', dili paliton balik')}
+function inCooldown(mint){return cooldown[mint]&&cooldown[mint]>Date.now()}
 const TR={
-"Connect Wallet":{tl:"Ikonekta Wallet",bs:"Connect Wallet"},
+"Connect Wallet":{tl:"Ikonekta Wallet"},
 "Bot ra mo-control ani. Ayaw butangi dako. Rug radar kada 5s.":{en:"Only the bot controls this. Do not fund it big. Rug radar every 5s.",tl:"Bot lang ang may control nito. Huwag lagyan ng malaki. Rug radar kada 5s."},
 "BURNER ADDRESS (diri padala SOL):":{en:"BURNER ADDRESS (send SOL here):",tl:"BURNER ADDRESS (dito ipadala SOL):"},
 "No burner yet — click CREATE ubos":{en:"No burner yet — click CREATE below",tl:"Wala pang burner — i-click CREATE sa baba"},
@@ -358,8 +363,10 @@ async function huntBuy(){
 await refreshBurner();let per=+$('autoSol').value;
 if(burnerBal<per+0.003){log('Auto: kulang burner balance');return}
 let cand=candidates.filter(x=>x.sig.can&&x.sc>=75&&x.age>=5&&x.age<=360&&
-!positions.some(p=>p.mint==x.p.baseToken.address)&&(x.type=='pre'||(x.liq>=25000))).sort((a,b)=>b.sc-a.sc);
-if(!cand.length){log('Auto: walay green 75+ candidate, wait');return}
+!positions.some(p=>p.mint==x.p.baseToken.address)&&
+!inCooldown(x.p.baseToken.address)&&
+(x.type=='pre'||(x.liq>=25000))).sort((a,b)=>b.sc-a.sc);
+if(!cand.length){log('Auto: walay green 75+ candidate / cooldown, wait');return}
 for(let x of cand.slice(0,3)){let mint=x.p.baseToken.address;
 try{let h=await holderStats(mint);
 log('Check '+x.p.baseToken.symbol+' top1 '+h.top1.toFixed(1)+'% top10 '+h.top10.toFixed(1)+'%');
@@ -412,7 +419,8 @@ log('SOLD '+p.symbol+' ~'+solBack.toFixed(4)+' SOL PnL '+(pnlSol>=0?'+':'')+pnlS
 journal.push({pair:p.symbol,side:'auto',usd:0,solSpent:solSpentPart,solBack:solBack,pnlSol:pnlSol,
 why:why+' '+(pnlSol>=0?'+':'')+pnlSol.toFixed(4)+'SOL',time:Date.now()});
 localStorage.setItem('astraJournal',JSON.stringify(journal));
-if(frac>=1)positions.splice(i,1);else{p.tokenRaw-=amt;p.solSpent-=solSpentPart;p.tookProfit=true}
+if(frac>=1){setCooldown(p.mint,p.symbol);positions.splice(i,1)}
+else{p.tokenRaw-=amt;p.solSpent-=solSpentPart;p.tookProfit=true}
 savePos();stats();refreshBurner();
 }catch(e){log('Sell fail '+p.symbol+' '+e.message+(emergency?' RETRY next 5s':''))}}
 async function connectSol(){solWallet=window.phantom?.solana||window.solana||window.okxwallet?.solana;
@@ -572,5 +580,5 @@ $('pair').onchange=load;
 async function connectWallet(){let p=window.okxwallet||window.ethereum;if(!p)return alert('Install OKX/MetaMask');
 let a=await p.request({method:'eth_requestAccounts'});$('wallet').textContent=a[0].slice(0,6)+'...'+a[0].slice(-4)}
 loadBurner();stats();applyLang(lang);load();setInterval(load,2000);setInterval(showBurner,3000);
-log('RPC SEND FIX 2 loaded');
+log('COOLDOWN FIX loaded');
 </script></body></html>

@@ -5,6 +5,7 @@
 header{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:14px 20px;background:rgba(13,17,26,.85);backdrop-filter:blur(16px);border-bottom:1px solid rgba(255,255,255,.08)}
 .logo{font-weight:900;font-size:22px;letter-spacing:1px}.logo span{color:#00e5a0;text-shadow:0 0 18px rgba(0,229,160,.7)}
 select,button,input{background:#141b28;color:#fff;border:1px solid #263248;padding:10px 13px;border-radius:11px;cursor:pointer;font-family:Inter}
+#langSel{font-weight:900;border-color:#00e5a0;color:#00e5a0;background:rgba(0,229,160,.08)}
 button{transition:.18s}button:hover{transform:translateY(-1px);filter:brightness(1.15)}
 input:focus,select:focus{outline:2px solid rgba(0,229,160,.55);border-color:#00e5a0}
 .price{font-size:24px;font-weight:900}.small{color:#93a1b5;font-size:12px;line-height:1.6}.green{color:#16e39a}.red{color:#ff4d6d}
@@ -57,7 +58,10 @@ label{font-size:12px;color:#93a1b5;font-weight:700}input,select.full{width:100%;
 <header><div class="logo">ASTRA <span>BOT</span></div>
 <select id="pair"><option value="XBTUSD">BTC</option><option value="ETHUSD">ETH</option><option value="SOLUSD">SOL</option><option value="XRPUSD">XRP</option></select>
 <div><div class="price" id="price">--</div><div class="small" id="chg">--</div></div>
-<div style="margin-left:auto"><button onclick="connectWallet()">Connect Wallet</button> <span id="wallet" class="small"></span></div></header>
+<div style="margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+<select id="langSel" onchange="applyLang(this.value)" title="Language">
+<option value="en">🌐 English</option><option value="tl">🌐 Tagalog</option><option value="bs">🌐 Bisaya</option></select>
+<button onclick="connectWallet()">Connect Wallet</button> <span id="wallet" class="small"></span></div></header>
 <div class="modes">
 <button class="mode on" id="m-cex" onclick="setMode('cex')">📈 CEX SCALPER</button>
 <button class="mode" id="m-pump" onclick="setMode('pump')">🚀 PUMP.FUN PRE + GRADUATED</button>
@@ -129,6 +133,100 @@ let profit=journal.reduce((s,t)=>s+t.usd,0);
 const $=id=>document.getElementById(id),PAIRS=['XBTUSD','ETHUSD','SOLUSD','XRPUSD'];
 const RPCS=['https://api.mainnet-beta.solana.com','https://solana-rpc.publicnode.com','https://rpc.ankr.com/solana'];
 const WSOL='So11111111111111111111111111111111111111112';
+/* 🌐 LANGUAGE */
+const TR={
+"Connect Wallet":{en:"Connect Wallet",tl:"Ikonekta Wallet",bs:"Connect Wallet"},
+"Direction":{en:"Direction",tl:"Direksyon",bs:"Direction"},
+"Win Rate":{en:"Win Rate",tl:"Win Rate",bs:"Win Rate"},
+"Scanner":{en:"Scanner",tl:"Scanner",bs:"Scanner"},
+"Journal":{en:"Journal",tl:"Journal",bs:"Journal"},
+"Indicators 1m":{en:"Indicators 1m",tl:"Indicators 1m",bs:"Indicators 1m"},
+"Order Book":{en:"Order Book",tl:"Order Book",bs:"Order Book"},
+"Bot ra mo-control ani. Ayaw butangi dako. 🚨 Rug radar kada 5s.":{en:"Only the bot controls this. Do not fund it big. 🚨 Rug radar every 5s.",tl:"Bot lang ang may control nito. Huwag lagyan ng malaki. 🚨 Rug radar kada 5s.",bs:"Bot ra mo-control ani. Ayaw butangi dako. 🚨 Rug radar kada 5s."},
+"BURNER ADDRESS (diri padala SOL):":{en:"BURNER ADDRESS (send SOL here):",tl:"BURNER ADDRESS (dito ipadala SOL):",bs:"BURNER ADDRESS (diri padala SOL):"},
+"No burner yet — click CREATE ubos":{en:"No burner yet — click CREATE below",tl:"Wala pang burner — i-click CREATE sa baba",bs:"No burner yet — click CREATE ubos"},
+"📋 COPY BURNER ADDRESS":{en:"📋 COPY BURNER ADDRESS",tl:"📋 KOPYAHIN BURNER ADDRESS",bs:"📋 COPY BURNER ADDRESS"},
+"➕ CREATE BURNER WALLET":{en:"➕ CREATE BURNER WALLET",tl:"➕ GUMAWA BURNER WALLET",bs:"➕ CREATE BURNER WALLET"},
+"🔄 CHECK BALANCE":{en:"🔄 CHECK BALANCE",tl:"🔄 TINGNAN BALANCE",bs:"🔄 CHECK BALANCE"},
+"⚠️ Ayaw screenshot, ayaw share bisan kinsa. Pang-import ra sa Phantom.":{en:"⚠️ Never screenshot or share with anyone. Only for Phantom import.",tl:"⚠️ Huwag i-screenshot o i-share kahit kanino. Pang-import lang sa Phantom.",bs:"⚠️ Ayaw screenshot, ayaw share bisan kinsa. Pang-import ra sa Phantom."},
+"👁️ SHOW / HIDE PRIVATE KEY":{en:"👁️ SHOW / HIDE PRIVATE KEY",tl:"👁️ IPAKITA / ITAGO PRIVATE KEY",bs:"👁️ SHOW / HIDE PRIVATE KEY"},
+"📋 COPY PRIVATE KEY":{en:"📋 COPY PRIVATE KEY",tl:"📋 KOPYAHIN PRIVATE KEY",bs:"📋 COPY PRIVATE KEY"},
+"⬇️ DOWNLOAD BACKUP .TXT":{en:"⬇️ DOWNLOAD BACKUP .TXT",tl:"⬇️ I-DOWNLOAD BACKUP .TXT",bs:"⬇️ DOWNLOAD BACKUP .TXT"},
+"Per trade SOL (~$0.76)":{en:"Per trade SOL (~$0.76)",tl:"Bawat trade SOL (~$0.76)",bs:"Per trade SOL (~$0.76)"},
+"Max positions":{en:"Max positions",tl:"Max positions",bs:"Max positions"},
+"🤖 ACTIVATE AUTO BOT":{en:"🤖 ACTIVATE AUTO BOT",tl:"🤖 I-ACTIVATE AUTO BOT",bs:"🤖 ACTIVATE AUTO BOT"},
+"🛑 AUTO BOT ACTIVE — click to STOP":{en:"🛑 AUTO BOT ACTIVE — click to STOP",tl:"🛑 AUTO BOT ACTIVE — i-click para STOP",bs:"🛑 AUTO BOT ACTIVE — click to STOP"},
+"💸 WITHDRAW PROFIT":{en:"💸 WITHDRAW PROFIT",tl:"💸 I-WITHDRAW KITA",bs:"💸 WITHDRAW PROFIT"},
+"Imo main wallet address (Phantom/ OKX Solana)":{en:"Your main wallet address (Phantom/ OKX Solana)",tl:"Main wallet address mo (Phantom/ OKX Solana)",bs:"Imo main wallet address (Phantom/ OKX Solana)"},
+"Pila SOL i-withdraw?":{en:"How much SOL to withdraw?",tl:"Magkanong SOL i-withdraw?",bs:"Pila SOL i-withdraw?"},
+"💸 WITHDRAW TO MAIN WALLET":{en:"💸 WITHDRAW TO MAIN WALLET",tl:"💸 I-WITHDRAW SA MAIN WALLET",bs:"💸 WITHDRAW TO MAIN WALLET"},
+"🚨 WITHDRAW ALL (keep 0.003 fee)":{en:"🚨 WITHDRAW ALL (keep 0.003 fee)",tl:"🚨 I-WITHDRAW LAHAT (magtira 0.003 fee)",bs:"🚨 WITHDRAW ALL (keep 0.003 fee)"},
+"🔍 Token Scanner":{en:"🔍 Token Scanner",tl:"🔍 Token Scanner",bs:"🔍 Token Scanner"},
+"SCAN TOKEN":{en:"SCAN TOKEN",tl:"I-SCAN TOKEN",bs:"SCAN TOKEN"},
+"PICK A TOKEN":{en:"PICK A TOKEN",tl:"PUMILI NG TOKEN",bs:"PICK A TOKEN"},
+"💱 DIRECT SWAP (manual)":{en:"💱 DIRECT SWAP (manual)",tl:"💱 DIRECT SWAP (manual)",bs:"💱 DIRECT SWAP (manual)"},
+"Wallet not connected":{en:"Wallet not connected",tl:"Hindi pa connected wallet",bs:"Wallet not connected"},
+"👛 CONNECT PHANTOM / OKX":{en:"👛 CONNECT PHANTOM / OKX",tl:"👛 IKONEKTA PHANTOM / OKX",bs:"👛 CONNECT PHANTOM / OKX"},
+"Pila SOL?":{en:"How much SOL?",tl:"Magkanong SOL?",bs:"Pila SOL?"},
+"🚀 SWAP NOW — REAL SOL":{en:"🚀 SWAP NOW — REAL SOL",tl:"🚀 SWAP NA — REAL SOL",bs:"🚀 SWAP NOW — REAL SOL"},
+"Paper CEX":{en:"Paper CEX",tl:"Paper CEX",bs:"Paper CEX"},
+"Margin":{en:"Margin",tl:"Margin",bs:"Margin"},"Leverage":{en:"Leverage",tl:"Leverage",bs:"Leverage"},
+"Profit:":{en:"Profit:",tl:"Kita:",bs:"Profit:"},"Stats:":{en:"Stats:",tl:"Stats:",bs:"Stats:"},
+"No open trade":{en:"No open trade",tl:"Walang open trade",bs:"No open trade"},
+"CLOSE NOW":{en:"CLOSE NOW",tl:"ISARA NA",bs:"CLOSE NOW"},
+"Loading...":{en:"Loading...",tl:"Naglo-load...",bs:"Loading..."},
+"No trades":{en:"No trades",tl:"Walang trades",bs:"No trades"},
+"No open auto positions":{en:"No open auto positions",tl:"Walang open auto positions",bs:"Walay open auto positions"},
+"AUTO BOT PnL — naa bay agi?":{en:"AUTO BOT PnL — any progress?",tl:"AUTO BOT PnL — may kita ba?",bs:"AUTO BOT PnL — naa bay agi?"},
+"Realized (nahalin na):":{en:"Realized (already sold):",tl:"Realized (nabenta na):",bs:"Realized (nahalin na):"},
+"Open PnL:":{en:"Open PnL:",tl:"Open PnL:",bs:"Open PnL:"},
+"Spent sa sells:":{en:"Spent on sells:",tl:"Ginastos sa sells:",bs:"Spent sa sells:"},
+"Returned:":{en:"Returned:",tl:"Bumalik:",bs:"Returned:"},
+"Wins:":{en:"Wins:",tl:"Panalo:",bs:"Wins:"},"Losses:":{en:"Losses:",tl:"Talo:",bs:"Losses:"},
+"Burner balance:":{en:"Burner balance:",tl:"Burner balance:",bs:"Burner balance:"},
+"Open positions:":{en:"Open positions:",tl:"Open positions:",bs:"Open positions:"},
+"sulod)":{en:"inside)",tl:"nasa loob)",bs:"sulod)"},
+"🟢 POSITIVE — PWEDE SUDLON":{en:"🟢 POSITIVE — CAN ENTER",tl:"🟢 POSITIBO — PWEDE PASUKIN",bs:"🟢 POSITIVE — PWEDE SUDLON"},
+"🔴 NEGATIVE — RISK NIMO":{en:"🔴 NEGATIVE — YOUR RISK",tl:"🔴 NEGATIBO — RISK MO",bs:"🔴 NEGATIVE — RISK NIMO"},
+"🟡 WATCH — BANTAY LANG":{en:"🟡 WATCH — JUST MONITOR",tl:"🟡 WATCH — BANTAYAN LANG",bs:"🟡 WATCH — BANTAY LANG"},
+"📋 COPY TOKEN ADDRESS":{en:"📋 COPY TOKEN ADDRESS",tl:"📋 KOPYAHIN TOKEN ADDRESS",bs:"📋 COPY TOKEN ADDRESS"},
+"📋 COPY GIHAPON — RISK NIMO":{en:"📋 COPY ANYWAY — YOUR RISK",tl:"📋 KOPYAHIN PA RIN — RISK MO",bs:"📋 COPY GIHAPON — RISK NIMO"},
+"📋 COPY ADDRESS":{en:"📋 COPY ADDRESS",tl:"📋 KOPYAHIN ADDRESS",bs:"📋 COPY ADDRESS"},
+"📋 COPY":{en:"📋 COPY",tl:"📋 KOPYAHIN",bs:"📋 COPY"},
+"Date Created:":{en:"Date Created:",tl:"Petsa Ginawa:",bs:"Date Created:"},
+"Time Created:":{en:"Time Created:",tl:"Oras Ginawa:",bs:"Time Created:"},
+"🚀 PRE-GRAD":{en:"🚀 PRE-GRAD",tl:"🚀 PRE-GRAD",bs:"🚀 PRE-GRAD"},
+"🎓 GRADUATED":{en:"🎓 GRADUATED",tl:"🎓 GRADUATED",bs:"🎓 GRADUATED"},
+"👥 TOP 10 HOLDERS":{en:"👥 TOP 10 HOLDERS",tl:"👥 TOP 10 HOLDERS",bs:"👥 TOP 10 HOLDERS"},
+"Pinakadako usahay bonding curve/LP.":{en:"Largest is sometimes bonding curve/LP.",tl:"Pinakamalaki minsan bonding curve/LP.",bs:"Pinakadako usahay bonding curve/LP."},
+"Hunting Pump.fun...":{en:"Hunting Pump.fun...",tl:"Naghahanap Pump.fun...",bs:"Hunting Pump.fun..."},
+"CHECKING...":{en:"CHECKING...",tl:"CHINE-CHECK...",bs:"CHECKING..."}
+};
+let lang=localStorage.getItem('astraLang')||'en';
+let origText=new WeakMap(),langBusy=false;
+function translateStr(s){
+let out=s;
+Object.keys(TR).sort((a,b)=>b.length-a.length).forEach(k=>{
+if(out.includes(k))out=out.split(k).join(TR[k][lang]||k)});
+return out}
+function applyLang(l){
+lang=l||'en';localStorage.setItem('astraLang',lang);
+if($('langSel'))$('langSel').value=lang;
+langBusy=true;
+let walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+let nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+nodes.forEach(n=>{
+if(n.parentElement&&['SCRIPT','STYLE'].includes(n.parentElement.tagName))return;
+if(!origText.has(n))origText.set(n,n.nodeValue);
+n.nodeValue=translateStr(origText.get(n))});
+document.querySelectorAll('[placeholder]').forEach(el=>{
+if(!el.dataset.origPh)el.dataset.origPh=el.placeholder;
+el.placeholder=translateStr(el.dataset.origPh)});
+setTimeout(()=>langBusy=false,50)}
+let langTimer=null;
+new MutationObserver(()=>{if(langBusy)return;
+clearTimeout(langTimer);langTimer=setTimeout(()=>applyLang(lang),120)})
+.observe(document.body,{childList:true,subtree:true});
 function log(m){$('log').innerHTML='<div>'+new Date().toLocaleTimeString()+' '+m+'</div>'+$('log').innerHTML}
 function money(v){return(v>=0?'+$':'-$')+Math.abs(v).toFixed(2)}
 function fmt(v){return v==null||isNaN(v)?'-':'$'+Number(v).toLocaleString(undefined,{maximumFractionDigits:0})}
@@ -508,5 +606,5 @@ open=null;$('openInfo').textContent='No open trade';stats()}
 $('pair').onchange=load;
 async function connectWallet(){let p=window.okxwallet||window.ethereum;if(!p)return alert('Install OKX/MetaMask');
 let a=await p.request({method:'eth_requestAccounts'});$('wallet').textContent=a[0].slice(0,6)+'...'+a[0].slice(-4)}
-loadBurner();stats();load();setInterval(load,2000);setInterval(showBurner,3000);
+loadBurner();stats();applyLang(lang);load();setInterval(load,2000);setInterval(showBurner,3000);
 </script></body></html>

@@ -239,15 +239,15 @@ let recovery=last3.length==3&&last3.every(t=>t.solBack<t.solSpent)&&Date.now()-l
 if(recovery){
 let minsLeft=Math.ceil((600000-(Date.now()-last3[2].time))/60000);
 if(minsLeft>0){log('RECOVERY chill '+minsLeft+'min pa, dayon A+ half size ra');return}
-log('RECOVERY MODE: A+ 85+ graduated liq40k+ half size ra')}
+log('RECOVERY MODE: A+ grad liq40k+ OR snipe 90+ half size ra')}
 if(burnerBal<per+0.003){log('Kulang burner balance');return}
 let cand=candidates.filter(x=>x.sig.can&&entryPass(x)&&
 !positions.some(p=>p.mint==x.p.baseToken.address)&&!boughtEver.has(x.p.baseToken.address)&&!inCooldown(x.p.baseToken.address)&&!(holderFail[x.p.baseToken.address]>Date.now())&&journal.filter(t=>t.mint==x.p.baseToken.address&&t.solBack<t.solSpent&&Date.now()-t.time<21600000).length<2&&
 true).sort((a,b)=>(isSnipe(b)-isSnipe(a))||b.sc-a.sc);
-if(recovery)cand=cand.filter(x=>x.sc>=85&&x.type=='grad'&&x.liq>=40000);
-if(!cand.length){log(recovery?'RECOVERY walay A+ 85+ grad liq40k+, chill':'Walay green 75+ / naa sa cooldown timer, wait');return}
+if(recovery)cand=cand.filter(x=>(x.sc>=85&&x.type=='grad'&&x.liq>=40000)||(isSnipe(x)&&x.sc>=90));
+if(!cand.length){log(recovery?'RECOVERY walay A+ grad / snipe 90+, chill':'Walay green 75+ / naa sa cooldown timer, wait');return}
 for(let x of cand.slice(0,3)){let mint=x.p.baseToken.address;
-if(isSnipe(x)&&!recovery){
+if(isSnipe(x)){
 if(!snipeSeen[mint]){snipeSeen[mint]=Date.now();log('SNIPE WATCH '+x.p.baseToken.symbol+' confirm scan 30s anti-fake-pump');continue}
 if(Date.now()-snipeSeen[mint]<30000){log('SNIPE WATCH '+x.p.baseToken.symbol+' huwat confirm');continue}
 log('SNIPE CONFIRMED '+x.p.baseToken.symbol+' pump tinuod, dili fake')}
@@ -387,7 +387,7 @@ if(!p){$('tokenInfo').innerHTML='NO PAIR<div class="addr">'+addr+'</div>';return
 $('tokenInfo').innerHTML='<b style="color:#fff">'+p.baseToken.symbol+'</b>'+created(p)+'mcap '+fmt(p.marketCap||p.fdv)+' liq '+fmt(p.liquidity?.usd||0)+' vol '+fmt(p.volume?.h24||0)+'<div class="addr">'+addr+'</div><button class="copyBtn" onclick="copyAddr(\''+addr+'\',event)">COPY ADDRESS</button>'}
 catch(e){$('tokenInfo').textContent='Error '+e.message}}
 loadBurner();pumpList();setInterval(pumpList,30000);
-log('SMART STRICT V5.2 loaded — pump radar alert');
+log('SMART STRICT V5.3 loaded — recovery snipe 90+ allowed');
 </script></body></html>let pumps=candidates.filter(x=>x.ch5>=10&&x.br>=60&&x.age<=360).sort((a,b)=>b.ch5-a.ch5).slice(0,3);
 pumps.forEach(x=>{let m=x.p.baseToken.address;
 if(!pumpAlerted[m]||Date.now()-pumpAlerted[m]>300000){pumpAlerted[m]=Date.now();

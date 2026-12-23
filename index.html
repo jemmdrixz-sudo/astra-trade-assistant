@@ -1,3 +1,4 @@
+
 <!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Astra Bot</title>
 <style>
 *{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
@@ -84,7 +85,7 @@ label{font-size:13px;color:#71767b;font-weight:700}
 const $=id=>document.getElementById(id);
 const RPCS=['https://solana.drpc.org','https://api.mainnet-beta.solana.com','https://solana-rpc.publicnode.com','https://solana.api.onfinality.io/public'];
 const WSOL='So11111111111111111111111111111111111111112';
-let candidates=[],pumpCache={},selectedMint='',auto=false,autoBusy=false,rugBusy=false,burner=null,burnerBal=0;
+let candidates=[],pumpCache={},holderFail={},selectedMint='',auto=false,autoBusy=false,rugBusy=false,burner=null,burnerBal=0;
 let positions=JSON.parse(localStorage.getItem('astraPositions')||'[]');
 let journal=JSON.parse(localStorage.getItem('astraJournal')||'[]');
 let cooldown=JSON.parse(localStorage.getItem('astraCooldown')||'{}');
@@ -167,7 +168,14 @@ let supply=await rpc('getTokenSupply',[mint]),total=supply.value.uiAmount;
 let largest=await rpc('getTokenLargestAccounts',[mint]),accts=largest.value.slice(0,10);
 let infos=await rpc('getMultipleAccounts',[accts.map(a=>a.address),{encoding:'jsonParsed'}]);
 let rows=accts.map((a,i)=>({owner:infos.value[i]?.data?.parsed?.info?.owner||'unknown',amt:a.uiAmount,pct:total?a.uiAmount/total*100:0}));
-return{rows,top1:rows[0]?.pct||0,top10:rows.reduce((s,r)=>s+r.pct,0)}}catch(e){return{rows:[],top1:0,top10:0,unknown:true}}}
+if(rows.length&&rows[0].pct>0)return{rows,top1:rows[0].pct,top10:rows.reduce((s,r)=>s+r.pct,0)};
+throw new Error('empty holders')}catch(e){
+try{let r=await(await fetch('https://api.rugcheck.xyz/v1/tokens/'+mint+'/report')).json();
+let th=(r.topHolders||[]).slice(0,10);
+if(th.length){let rows=th.map(h=>({owner:h.owner||h.address||'unknown',amt:h.uiAmount||0,pct:h.pct||0}));
+log('Holder backup RugCheck OK top10 '+rows.reduce((s,x)=>s+x.pct,0).toFixed(1)+'%');
+return{rows,top1:rows[0].pct,top10:rows.reduce((s,x)=>s+x.pct,0)}}}catch(e2){}
+return{rows:[],top1:0,top10:0,unknown:true,err:e.message}}}
 async function loadHolders(mint){$('holdersBox').innerHTML='<div class="box"><b>TOP 10 HOLDERS</b><br>Loading...</div>';
 let h=await holderStats(mint);
 if(h.unknown||!h.rows.length){$('holdersBox').innerHTML='<div class="box"><b>TOP 10 HOLDERS</b><br>RPC busy. <a target="_blank" style="color:#1d9bf0" href="https://solscan.io/token/'+mint+'#holders">Solscan holders</a></div>';return}
@@ -221,12 +229,12 @@ let minsLeft=Math.ceil((1800000-(Date.now()-last3[2].time))/60000);
 if(minsLeft>0){log('PRO DEFENSE 3 losses sunod, chill '+minsLeft+'min pa');return}}
 if(burnerBal<per+0.003){log('Kulang burner balance');return}
 let cand=candidates.filter(x=>x.sig.can&&x.sc>=75&&x.age>=5&&x.age<=360&&
-!positions.some(p=>p.mint==x.p.baseToken.address)&&!inCooldown(x.p.baseToken.address)&&journal.filter(t=>t.mint==x.p.baseToken.address&&t.solBack<t.solSpent&&Date.now()-t.time<21600000).length<2&&
+!positions.some(p=>p.mint==x.p.baseToken.address)&&!inCooldown(x.p.baseToken.address)&&!(holderFail[x.p.baseToken.address]>Date.now())&&journal.filter(t=>t.mint==x.p.baseToken.address&&t.solBack<t.solSpent&&Date.now()-t.time<21600000).length<2&&
 (x.type=='pre'||x.liq>=25000)).sort((a,b)=>b.sc-a.sc);
 if(!cand.length){log('Walay green 75+ / naa sa cooldown timer, wait');return}
 for(let x of cand.slice(0,3)){let mint=x.p.baseToken.address;
 try{let h=await holderStats(mint);log('Check '+x.p.baseToken.symbol+' top1 '+h.top1.toFixed(1)+'% top10 '+h.top10.toFixed(1)+'%');
-if(h.unknown||!h.rows.length||h.top10<=0){log('Skip '+x.p.baseToken.symbol+' holder check RPC fail, dili paliton');continue}
+if(h.unknown||!h.rows.length||h.top10<=0){holderFail[mint]=Date.now()+300000;log('Skip '+x.p.baseToken.symbol+' holder RPC fail ('+(h.err||'unknown')+'), retry after 5min');continue}
 let ok=x.type=='pre'?h.top10<85:(h.top1<10&&h.top10<40);
 if(!ok){log('Skip holders risky '+x.p.baseToken.symbol);continue}
 let size=x.sc>=88?per*1.25:x.sc>=80?per:per*0.75;log('BUY A+ '+x.platform+' '+x.p.baseToken.symbol+' '+size.toFixed(4)+' SOL score '+x.sc);
@@ -341,5 +349,6 @@ if(!p){$('tokenInfo').innerHTML='NO PAIR<div class="addr">'+addr+'</div>';return
 $('tokenInfo').innerHTML='<b style="color:#fff">'+p.baseToken.symbol+'</b>'+created(p)+'mcap '+fmt(p.marketCap||p.fdv)+' liq '+fmt(p.liquidity?.usd||0)+' vol '+fmt(p.volume?.h24||0)+'<div class="addr">'+addr+'</div><button class="copyBtn" onclick="copyAddr(\''+addr+'\',event)">COPY ADDRESS</button>'}
 catch(e){$('tokenInfo').textContent='Error '+e.message}}
 loadBurner();pumpList();setInterval(pumpList,30000);
-log('SMART STRICT V4.1 loaded — defense cooldown 30min fix');
+log('SMART STRICT V4.2 loaded — RugCheck holder backup + 5min retry');
 </script></body></html>
+

@@ -1,1 +1,99 @@
-
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Astra Futures Pro</title>
+<style>*{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}body{margin:0;background:#000;color:#e7e9ea}
+header{padding:16px 20px;border-bottom:1px solid #2f3336;display:flex;gap:12px;align-items:center;flex-wrap:wrap}.logo{font-size:24px;font-weight:800;color:#fff}
+.grid{display:grid;grid-template-columns:1fr 1fr 1fr}.panel{padding:20px;border-right:1px solid #2f3336;min-height:calc(100vh - 70px)}.panel:last-child{border:0}
+.small{color:#71767b;font-size:13px;line-height:1.6}.green{color:#00ba7c}.red{color:#f4212e}.yellow{color:#ffd400}
+.card{border:1px solid #2f3336;border-radius:16px;padding:16px;margin:12px 0;font-family:ui-monospace,Consolas,monospace;font-size:14px;line-height:1.7}
+button{width:100%;border:0;border-radius:999px;padding:13px;font-weight:800;background:#eff3f4;color:#0f1419;cursor:pointer;margin:6px 0}
+button.on{background:#f4212e;color:#fff}button.dark{background:#000;color:#e7e9ea;border:1px solid #536471}
+.badge{display:inline-block;padding:5px 11px;border-radius:999px;font-weight:800;color:#fff}.pos{background:#00ba7c}.neg{background:#f4212e}.watch{background:#536471}
+.big{font-size:34px;font-weight:800;color:#fff}@media(max-width:900px){.grid{grid-template-columns:1fr}.panel{border-right:0;border-bottom:1px solid #2f3336;min-height:auto}}
+</style></head><body>
+<header><div class="logo">ASTRA FUTURES PRO</div><span class="small">PAPER $10 • BTC ETH SOL • 3x ISOLATED • PRO RULES</span><span id="clock" class="small" style="margin-left:auto"></span></header>
+<div class="grid">
+<section class="panel"><h3>Market Radar</h3><div class="small">1H trend + 15M entry + RSI + volume + ATR. A+ setup ra.</div>
+<button onclick="scan()">SCAN NOW</button><div id="scanBox" class="small">Loading...</div></section>
+<section class="panel"><h3>Open Position</h3><div id="posBox" class="card">Walay position, chill scan</div>
+<h3>Bot Log</h3><div id="log" class="small"></div></section>
+<section class="panel"><h3>Paper Account</h3>
+<div class="card">Balance<br><span class="big" id="bal">$10.00</span><br><span id="stats"></span></div>
+<button id="autoBtn" onclick="toggleAuto()">ACTIVATE FUTURES BOT</button>
+<button class="dark" onclick="closePos('MANUAL')">CLOSE POSITION</button>
+<button class="dark" onclick="resetPaper()">RESET PAPER $10</button>
+<div class="card"><b>PRO RULES</b><br>Risk $0.20/trade (2%)<br>Max leverage 3x isolated<br>1 position ra<br>SL 1.5 ATR • TP 3 ATR (2R)<br>+1R = SL move breakeven<br>Daily loss limit -$0.60<br>3 losses sunod = hunong<br>Ayaw chase parabolic</div>
+<h3>Journal</h3><div id="journal" class="small"></div></section></div>
+<script>
+const $=id=>document.getElementById(id),SYMS=['BTCUSDT','ETHUSDT','SOLUSDT'];
+let auto=false,busy=false,signals=[];
+let bal=+localStorage.getItem('astraFutBal')||10;
+let pos=JSON.parse(localStorage.getItem('astraFutPos')||'null');
+let journal=JSON.parse(localStorage.getItem('astraFutJournal')||'[]');
+function log(m){$('log').innerHTML='<div>'+new Date().toLocaleTimeString()+' '+m+'</div>'+$('log').innerHTML}
+function save(){localStorage.setItem('astraFutBal',bal);localStorage.setItem('astraFutPos',JSON.stringify(pos));localStorage.setItem('astraFutJournal',JSON.stringify(journal));render()}
+function ema(a,n){let k=2/(n+1),e=a[0];for(let i=1;i<a.length;i++)e=a[i]*k+e*(1-k);return e}
+function rsi(c,n=14){let g=0,l=0;for(let i=c.length-n;i<c.length;i++){let d=c[i]-c[i-1];if(d>0)g+=d;else l-=d}return l==0?100:100-100/(1+g/l)}
+function atr(k,n=14){let s=0;for(let i=k.length-n;i<k.length;i++){let h=+k[i][2],l=+k[i][3],pc=+k[i-1][4];s+=Math.max(h-l,Math.abs(h-pc),Math.abs(l-pc))}return s/n}
+async function klines(sym,int){for(let base of['https://data-api.binance.vision','https://api.binance.com']){
+try{let r=await fetch(base+'/api/v3/klines?symbol='+sym+'&interval='+int+'&limit=100');if(r.ok)return await r.json()}catch(e){}}throw new Error('market data fail')}
+async function analyze(sym){
+let k1=await klines(sym,'1h'),k15=await klines(sym,'15m');
+let c1=k1.map(x=>+x[4]),c15=k15.map(x=>+x[4]),price=c15[c15.length-1];
+let trend=ema(c1,20)>ema(c1,50)?'UP':'DOWN';
+let e20=ema(c15,20),r=rsi(c15),a=atr(k15);
+let vols=k15.map(x=>+x[5]),vNow=vols[vols.length-1],vAvg=vols.slice(-21,-1).reduce((s,v)=>s+v,0)/20;
+let ch1=(price-c15[c15.length-5])/c15[c15.length-5]*100;
+let side='',score=0,why=[];
+if(trend=='UP'&&price>e20){side='LONG';score+=35;why.push('1H uptrend + 15M above EMA20')}
+if(trend=='DOWN'&&price<e20){side='SHORT';score+=35;why.push('1H downtrend + 15M below EMA20')}
+if(side=='LONG'&&r>=50&&r<=68){score+=25;why.push('RSI healthy '+r.toFixed(0))}
+if(side=='SHORT'&&r>=32&&r<=50){score+=25;why.push('RSI healthy '+r.toFixed(0))}
+if(vNow>vAvg*1.2){score+=25;why.push('volume confirm')}else if(vNow>vAvg){score+=12;why.push('volume ok')}else why.push('volume weak');
+if(Math.abs(ch1)>3){score-=20;why.push('parabolic chase risk')}else{score+=15;why.push('dili parabolic')}
+return{sym,side:side||'WAIT',score:Math.max(0,Math.min(100,score)),price,rsi:r,atr:a,trend,why,ch1}}
+async function scan(){if(busy)return;busy=true;$('scanBox').innerHTML='Scanning BTC ETH SOL...';
+try{signals=[];for(let s of SYMS)signals.push(await analyze(s));
+signals.sort((a,b)=>b.score-a.score);
+$('scanBox').innerHTML=signals.map(x=>'<div class="card"><span class="badge '+(x.score>=80?'pos':x.score>=60?'watch':'neg')+'">'+x.side+' '+x.score+'/100</span><br><b style="color:#fff">'+x.sym+'</b> $'+x.price.toLocaleString()+'<br>Trend '+x.trend+' RSI '+x.rsi.toFixed(1)+' 1H '+x.ch1.toFixed(2)+'%<br>'+x.why.join(', ')+'</div>').join('');
+log('Radar: '+signals.map(x=>x.sym+' '+x.side+' '+x.score).join(' | '));
+if(auto&&!pos)maybeOpen();
+}catch(e){$('scanBox').textContent='Error '+e.message;log('Scan fail '+e.message)}
+busy=false}
+function defense(){
+let today=journal.filter(t=>Date.now()-t.time<86400000);
+let pnl=today.reduce((s,t)=>s+t.pnl,0);
+if(pnl<=-0.60){log('PRO DEFENSE daily loss limit, hunong');return false}
+let last3=today.slice(-3);
+if(last3.length==3&&last3.every(t=>t.pnl<0)){log('PRO DEFENSE 3 losses sunod, chill');return false}
+return true}
+function maybeOpen(){if(!defense())return;
+let x=signals[0];
+if(!x||x.score<80||x.side=='WAIT'){log('Walay A+ 80+ futures setup, chill');return}
+let risk=0.20,slDist=x.atr*1.5,tpDist=x.atr*3;
+let qty=risk/slDist,notional=qty*x.price,maxNotional=bal*3;
+if(notional>maxNotional){qty=maxNotional/x.price;notional=maxNotional}
+pos={sym:x.sym,side:x.side,entry:x.price,qty,notional,sl:x.side=='LONG'?x.price-slDist:x.price+slDist,tp:x.side=='LONG'?x.price+tpDist:x.price-tpDist,risk:qty*slDist,score:x.score,time:Date.now(),be:false,price:x.price,pnl:0};
+log('OPEN '+x.side+' '+x.sym+' score '+x.score+' notional $'+notional.toFixed(2));save()}
+async function monitor(){if(!pos)return;
+try{let k=await klines(pos.sym,'1m'),price=+k[k.length-1][4];pos.price=price;
+let dir=pos.side=='LONG'?1:-1;pos.pnl=(price-pos.entry)*dir*pos.qty;
+if(!pos.be&&pos.pnl>=pos.risk){pos.sl=pos.entry;pos.be=true;log('BREAKEVEN LOCK '+pos.sym)}
+save();
+if(dir==1&&(price<=pos.sl||price>=pos.tp))closePos(price>=pos.tp?'TAKE PROFIT':'STOP LOSS');
+if(dir==-1&&(price>=pos.sl||price<=pos.tp))closePos(price<=pos.tp?'TAKE PROFIT':'STOP LOSS');
+}catch(e){log('Monitor fail '+e.message)}}
+function closePos(why){if(!pos)return;
+bal+=pos.pnl;journal.push({sym:pos.sym,side:pos.side,pnl:pos.pnl,why,time:Date.now()});
+log('CLOSE '+pos.sym+' '+why+' PnL '+(pos.pnl>=0?'+':'')+'$'+pos.pnl.toFixed(2));pos=null;save()}
+function render(){$('bal').textContent='$'+bal.toFixed(2);
+let w=journal.filter(t=>t.pnl>0).length,l=journal.length-w,pnl=journal.reduce((s,t)=>s+t.pnl,0);
+$('stats').innerHTML='PnL <b class="'+(pnl>=0?'green':'red')+'">'+(pnl>=0?'+':'')+'$'+pnl.toFixed(2)+'</b><br>Wins '+w+' Losses '+l+(journal.length?' Win rate '+(w/journal.length*100).toFixed(0)+'%':'');
+$('posBox').innerHTML=pos?'<span class="badge '+(pos.side=='LONG'?'pos':'neg')+'">'+pos.side+' '+pos.sym+' '+pos.score+'/100</span><br>Entry $'+pos.entry.toLocaleString()+'<br>Price $'+(pos.price||pos.entry).toLocaleString()+'<br>PnL <b class="'+(pos.pnl>=0?'green':'red')+'">'+(pos.pnl>=0?'+':'')+'$'+(pos.pnl||0).toFixed(2)+'</b><br>SL $'+pos.sl.toLocaleString()+'<br>TP $'+pos.tp.toLocaleString()+'<br>Notional $'+pos.notional.toFixed(2)+' 3x isolated paper':'Walay position, chill scan';
+$('journal').innerHTML=journal.slice(-8).reverse().map(t=>'<div>'+t.side+' '+t.sym+' '+t.why+' <b class="'+(t.pnl>=0?'green':'red')+'">'+(t.pnl>=0?'+':'')+'$'+t.pnl.toFixed(2)+'</b></div>').join('')||'No trades'}
+function toggleAuto(){auto=!auto;$('autoBtn').textContent=auto?'FUTURES BOT ACTIVE — click to STOP':'ACTIVATE FUTURES BOT';$('autoBtn').className=auto?'on':'';
+log(auto?'FUTURES PRO ON paper $10':'FUTURES BOT OFF');if(auto)scan()}
+function resetPaper(){if(!confirm('Reset paper to $10?'))return;bal=10;pos=null;journal=[];save();log('Paper reset $10')}
+setInterval(()=>{$('clock').textContent=new Date().toLocaleTimeString()},1000);
+setInterval(()=>{if(auto)scan()},60000);
+setInterval(()=>{if(pos)monitor()},10000);
+render();scan();log('FUTURES PRO PAPER loaded — A+ 80+ ra entry');
+</script></body></html>

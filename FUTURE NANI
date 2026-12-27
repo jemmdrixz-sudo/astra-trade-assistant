@@ -1,1 +1,77 @@
-
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Astra Ultra Futures</title>
+<style>*{box-sizing:border-box;font-family:Inter,system-ui,Arial}body{margin:0;background:#05060a;color:#f1f5f9}body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(60% 45% at 12% 8%,rgba(139,92,246,.18),transparent 65%),radial-gradient(55% 45% at 88% 12%,rgba(29,155,240,.16),transparent 65%)}
+header{position:sticky;top:0;padding:16px 24px;background:rgba(7,9,15,.75);backdrop-filter:blur(20px);border-bottom:1px solid rgba(255,255,255,.09);display:flex;gap:12px;align-items:center;flex-wrap:wrap}.logo{font-size:24px;font-weight:900;background:linear-gradient(135deg,#fff,#7dd3fc,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.grid{display:grid;grid-template-columns:1.3fr .9fr;gap:20px;padding:20px;max-width:1600px;margin:auto}.panel{background:rgba(17,20,30,.66);backdrop-filter:blur(22px);border:1px solid rgba(255,255,255,.09);border-radius:20px;padding:20px}
+.card{background:rgba(20,24,37,.7);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:14px;margin:12px 0;font-family:ui-monospace,monospace;font-size:13px;line-height:1.65}.card.long{border-left:4px solid #00e68a}.card.short{border-left:4px solid #ff3b5c}.card.wait{border-left:4px solid #64748b}
+.badge{display:inline-block;font-weight:900;padding:4px 11px;border-radius:999px;background:#334155}.long .badge{background:#00ba7c;color:#031a11}.short .badge{background:#e11d48}
+button,select,input{background:#fff;color:#090d16;border:0;border-radius:999px;padding:11px 16px;font-weight:900;cursor:pointer}select,input{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.15)}input{width:100%;margin:6px 0 12px;border-radius:12px}
+.green{color:#00e68a}.red{color:#ff3b5c}.small{color:#8b95a7;font-size:13px;line-height:1.6}label{font-size:12px;color:#8b95a7;font-weight:800;text-transform:uppercase}
+#log{max-height:260px;overflow:auto;font-family:ui-monospace,monospace;font-size:12px}.mini{padding:7px 13px;font-size:12px}.danger{background:#e11d48;color:#fff}
+@media(max-width:1000px){.grid{grid-template-columns:1fr;padding:12px}}</style></head><body>
+<header><div class="logo">ASTRA ULTRA FUTURES</div><span class="small">Core 8 + ICT Lite · Radar 20 · Max 5 Positions</span><span style="margin-left:auto" class="small" id="clock"></span></header>
+<div class="grid"><section class="panel"><h3>Radar — Top Score Una</h3><div class="small">Entry score 80+ ra. 20x default, 50x score 90+ ra.</div><br><button onclick="scan()">REFRESH RADAR</button> <span id="status" class="small">Loading...</span><div id="cards"></div></section>
+<section class="panel"><h3>Risk Control</h3>
+<label>Leverage cross</label><select id="lev"><option>20</option><option>30</option><option>50</option></select>
+<label>Margin per position USDT</label><input id="margin" type="number" value="3" step="1">
+<label>Max positions</label><input id="maxPos" type="number" value="5" min="1" max="5">
+<div class="card" id="stats">Positions 0/5</div><div id="positions"></div>
+<button class="danger" onclick="closeAll('KILL SWITCH')">KILL SWITCH — CLOSE ALL</button>
+<h3>Bot Log</h3><div id="log"></div><p class="small">V1 radar + position monitor. Live OKX execution sunod human test order, API secret ayaw i-paste bisan asa gawas bot.</p></section></div>
+<script>
+const $=id=>document.getElementById(id);
+const SYMS=['SOLUSDT','BTCUSDT','ETHUSDT','XRPUSDT','DOGEUSDT','BNBUSDT','ADAUSDT','LINKUSDT','AVAXUSDT','SUIUSDT','NEARUSDT','LTCUSDT','DOTUSDT','UNIUSDT','AAVEUSDT','INJUSDT','OPUSDT','ARBUSDT','PEPEUSDT','WIFUSDT'];
+let results=[],positions=JSON.parse(localStorage.getItem('astraFutPos')||'[]');
+function log(m){$('log').innerHTML='<div>'+new Date().toLocaleTimeString()+' '+m+'</div>'+$('log').innerHTML}
+function ema(a,n){let k=2/(n+1),e=a[0];for(let i=1;i<a.length;i++)e=a[i]*k+e*(1-k);return e}
+function rsi(c,n=14){let g=0,l=0;for(let i=c.length-n;i<c.length;i++){let d=c[i]-c[i-1];if(d>0)g+=d;else l-=d}return l==0?100:100-100/(1+g/l)}
+async function analyze(sym){
+ let k=await(await fetch('https://fapi.binance.com/fapi/v1/klines?symbol='+sym+'&interval=15m&limit=100')).json();
+ let c=k.map(x=>+x[4]),h=k.map(x=>+x[2]),l=k.map(x=>+x[3]),v=k.map(x=>+x[5]),price=c[c.length-1];
+ let e9=ema(c,9),e21=ema(c,21),e50=ema(c,50),r=rsi(c);
+ let macd=ema(c,12)-ema(c,26);
+ let vwap=k.reduce((s,x)=>s+((+x[2]+ +x[3]+ +x[4])/3)*+x[5],0)/v.reduce((a,b)=>a+b,0);
+ let mean=c.slice(-20).reduce((a,b)=>a+b,0)/20,sd=Math.sqrt(c.slice(-20).reduce((s,x)=>s+(x-mean)**2,0)/20);
+ let hi=Math.max(...h.slice(-21,-1)),lo=Math.min(...l.slice(-21,-1));
+ let volAvg=v.slice(-21,-1).reduce((a,b)=>a+b,0)/20,volSpike=v[v.length-1]/volAvg;
+ let sweepLow=l[l.length-1]<lo&&price>lo,sweepHigh=h[h.length-1]>hi&&price<hi;
+ let long=0,short=0,why=[];
+ if(e9>e21&&e21>e50){long+=20;why.push('EMA uptrend')}else if(e9<e21&&e21<e50){short+=20;why.push('EMA downtrend')}
+ if(price>vwap){long+=12;why.push('above VWAP')}else{short+=12;why.push('below VWAP')}
+ if(macd>0){long+=10;why.push('MACD +')}else{short+=10;why.push('MACD -')}
+ if(r>=52&&r<=68){long+=12;why.push('RSI '+r.toFixed(0))}else if(r>=32&&r<=48){short+=12;why.push('RSI '+r.toFixed(0))}else if(r>75){short+=8;why.push('RSI overbought')}else if(r<25){long+=8;why.push('RSI oversold')}
+ if(price>hi){long+=16;why.push('BOS breakout')}else if(price<lo){short+=16;why.push('BOS breakdown')}
+ if(sweepLow){long+=14;why.push('liquidity sweep low')}if(sweepHigh){short+=14;why.push('liquidity sweep high')}
+ if(volSpike>=1.5){if(long>short)long+=10;else short+=10;why.push('volume '+volSpike.toFixed(1)+'x')}
+ if(price>mean+2*sd){short+=6;why.push('Bollinger top')}else if(price<mean-2*sd){long+=6;why.push('Bollinger bottom')}
+ let side=long>=short?'LONG':'SHORT',score=Math.max(long,short);
+ if(score<55)side='WAIT';
+ return{sym,price,side,score,long,short,rsi:r,why:why.join(', ')}}
+async function scan(){$('status').textContent='Scanning 20...';
+ let out=[];for(let s of SYMS){try{out.push(await analyze(s))}catch(e){}}
+ results=out.sort((a,b)=>b.score-a.score);
+ $('cards').innerHTML=results.map(x=>'<div class="card '+x.side.toLowerCase()+'"><span class="badge">'+x.side+' '+x.score+'/100</span> <b>'+x.sym+'</b> $'+x.price+'<br>Long vote '+x.long+' · Short vote '+x.short+' · RSI '+x.rsi.toFixed(0)+'<br>'+x.why+'<br>'+(x.score>=80?'<button class="mini" onclick="openPos(\''+x.sym+'\')">OPEN '+x.side+' — MAX 5</button>':'<span class="small">Wait 80+</span>')+'</div>').join('');
+ $('status').textContent='Scan '+new Date().toLocaleTimeString()+' · 80+ : '+results.filter(x=>x.score>=80).length;
+ log('Radar done top '+(results[0]?results[0].sym+' '+results[0].side+' '+results[0].score:''));monitor()}
+function save(){localStorage.setItem('astraFutPos',JSON.stringify(positions));renderPos()}
+function openPos(sym){let x=results.find(r=>r.sym==sym);if(!x)return;
+ if(positions.length>=Math.min(5,+$('maxPos').value))return alert('Max 5 positions na boss');
+ if(positions.some(p=>p.sym==sym))return alert('Open na '+sym);
+ if(positions.filter(p=>p.side==x.side).length>=3)return alert('Max 3 same direction boss, correlation guard');
+ let lev=+$('lev').value;if(lev==50&&x.score<90)return alert('50x score 90+ ra boss');
+ let sl=x.side=='LONG'?x.price*0.985:x.price*1.015,tp=x.side=='LONG'?x.price*1.03:x.price*0.97;
+ if(!confirm(x.side+' '+sym+' '+lev+'x cross margin $'+$('margin').value+' score '+x.score+'?'))return;
+ positions.push({sym,side:x.side,entry:x.price,sl,tp,lev,margin:+$('margin').value,score:x.score,time:Date.now(),pnl:0});save();log('OPEN '+x.side+' '+sym+' '+lev+'x score '+x.score)}
+function renderPos(){$('stats').innerHTML='Positions <b>'+positions.length+'/5</b> · Long '+positions.filter(p=>p.side=='LONG').length+' · Short '+positions.filter(p=>p.side=='SHORT').length+'<br>Total margin $'+positions.reduce((s,p)=>s+p.margin,0);
+ $('positions').innerHTML=positions.map((p,i)=>'<div class="card '+(p.side=='LONG'?'long':'short')+'"><b>'+p.side+' '+p.sym+'</b> '+p.lev+'x cross $'+p.margin+'<br>Entry $'+p.entry+' SL $'+p.sl.toFixed(4)+' TP $'+p.tp.toFixed(4)+'<br>PnL margin <b class="'+(p.pnl>=0?'green':'red')+'">'+p.pnl.toFixed(1)+'%</b><br><button class="mini danger" onclick="closePos('+i+',\'MANUAL\')">CLOSE</button></div>').join('')||'<p class="small">No open positions</p>'}
+function closePos(i,why){let p=positions[i];if(!p)return;log('CLOSE '+p.sym+' '+why+' PnL '+p.pnl.toFixed(1)+'%');positions.splice(i,1);save()}
+function closeAll(why){positions=[];save();log(why+' all closed')}
+async function monitor(){for(let i=positions.length-1;i>=0;i--){let p=positions[i];
+ try{let j=await(await fetch('https://fapi.binance.com/fapi/v1/ticker/price?symbol='+p.sym)).json();let price=+j.price;
+ let move=(price-p.entry)/p.entry*100*(p.side=='LONG'?1:-1);p.pnl=move*p.lev;
+ if(p.side=='LONG'&&(price<=p.sl||price>=p.tp))closePos(i,price<=p.sl?'SL HIT':'TP HIT');
+ else if(p.side=='SHORT'&&(price>=p.sl||price<=p.tp))closePos(i,price>=p.sl?'SL HIT':'TP HIT');
+ }catch(e){}}renderPos()}
+setInterval(()=>{$('clock').textContent=new Date().toLocaleTimeString()},1000);
+setInterval(monitor,5000);setInterval(scan,60000);
+renderPos();scan();log('ASTRA ULTRA FUTURES V1 loaded — radar 20 max5');
+</script></body></html>

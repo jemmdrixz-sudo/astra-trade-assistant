@@ -1,3 +1,4 @@
+
 <!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Astra Ultra Futures</title>
 <style>*{box-sizing:border-box;font-family:Inter,system-ui,Arial}body{margin:0;background:#05060a;color:#f1f5f9}body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(60% 45% at 12% 8%,rgba(139,92,246,.18),transparent 65%),radial-gradient(55% 45% at 88% 12%,rgba(29,155,240,.16),transparent 65%)}
 header{position:sticky;top:0;padding:16px 24px;background:rgba(7,9,15,.75);backdrop-filter:blur(20px);border-bottom:1px solid rgba(255,255,255,.09);display:flex;gap:12px;align-items:center;flex-wrap:wrap}.logo{font-size:24px;font-weight:900;background:linear-gradient(135deg,#fff,#7dd3fc,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
@@ -20,13 +21,17 @@ button,select,input{background:#fff;color:#090d16;border:0;border-radius:999px;p
 <script>
 const $=id=>document.getElementById(id);
 const SYMS=['SOLUSDT','BTCUSDT','ETHUSDT','XRPUSDT','DOGEUSDT','BNBUSDT','ADAUSDT','LINKUSDT','AVAXUSDT','SUIUSDT','NEARUSDT','LTCUSDT','DOTUSDT','UNIUSDT','AAVEUSDT','INJUSDT','OPUSDT','ARBUSDT','PEPEUSDT','WIFUSDT'];
-let results=[],auto=false,lastAutoOpen=0,positions=JSON.parse(localStorage.getItem('astraFutPos')||'[]');
+let results=[],priceMap={},lastRender=0,auto=false,lastAutoOpen=0,positions=JSON.parse(localStorage.getItem('astraFutPos')||'[]');
 function log(m){$('log').innerHTML='<div>'+new Date().toLocaleTimeString()+' '+m+'</div>'+$('log').innerHTML}
 function ema(a,n){let k=2/(n+1),e=a[0];for(let i=1;i<a.length;i++)e=a[i]*k+e*(1-k);return e}
 function rsi(c,n=14){let g=0,l=0;for(let i=c.length-n;i<c.length;i++){let d=c[i]-c[i-1];if(d>0)g+=d;else l-=d}return l==0?100:100-100/(1+g/l)}
 async function analyze(sym){
  let k=await(await fetch('https://fapi.binance.com/fapi/v1/klines?symbol='+sym+'&interval=15m&limit=100')).json();
  let o=k.map(x=>+x[1]),c=k.map(x=>+x[4]),h=k.map(x=>+x[2]),l=k.map(x=>+x[3]),v=k.map(x=>+x[5]),price=c[c.length-1];
+ let topLong=50,takerBuy=50,funding=0;
+ try{let t=await(await fetch('https://fapi.binance.com/futures/data/topLongShortPositionRatio?symbol='+sym+'&period=5m&limit=1')).json();if(t[0])topLong=+t[0].longAccount*100}catch(e){}
+ try{let t=await(await fetch('https://fapi.binance.com/futures/data/takerlongshortRatio?symbol='+sym+'&period=5m&limit=1')).json();if(t[0])takerBuy=+t[0].buyVol/(+t[0].buyVol+ +t[0].sellVol)*100}catch(e){}
+ try{let t=await(await fetch('https://fapi.binance.com/fapi/v1/premiumIndex?symbol='+sym)).json();funding=+t.lastFundingRate*100}catch(e){}
  let e9=ema(c,9),e21=ema(c,21),e50=ema(c,50),r=rsi(c);
  let macd=ema(c,12)-ema(c,26);
  let vwap=k.reduce((s,x)=>s+((+x[2]+ +x[3]+ +x[4])/3)*+x[5],0)/v.reduce((a,b)=>a+b,0);
@@ -46,6 +51,10 @@ async function analyze(sym){
  if(sweepLow){long+=14;why.push('liquidity sweep low')}if(sweepHigh){short+=14;why.push('liquidity sweep high')}
  if(volSpike>=1.5){if(long>short)long+=10;else short+=10;why.push('volume '+volSpike.toFixed(1)+'x')}
  if(price>mean+2*sd){short+=6;why.push('Bollinger top')}else if(price<mean-2*sd){long+=6;why.push('Bollinger bottom')}
+ let whaleTag='WHALE NEUTRAL';
+ if(topLong>=60){long+=10;whaleTag='🐋 PRO LONG '+topLong.toFixed(0)+'%'}else if(topLong<=40){short+=10;whaleTag='🐋 PRO SHORT '+(100-topLong).toFixed(0)+'%'}else whaleTag='🐋 PRO MIX '+topLong.toFixed(0)+'% long';
+ if(takerBuy>=58){long+=6;why.push('taker buy '+takerBuy.toFixed(0)+'%')}else if(takerBuy<=42){short+=6;why.push('taker sell '+(100-takerBuy).toFixed(0)+'%')}
+ if(funding>=0.05){short+=5;why.push('funding hot '+funding.toFixed(3)+'%')}else if(funding<=-0.03){long+=5;why.push('funding negative')}
  if(r>72){long-=12;why.push('RSI overbought -12')}if(r<28){short-=12;why.push('RSI oversold -12')}
  let side=long>=short?'LONG':'SHORT',score=Math.max(long,short);
  let trs=[];for(let i=c.length-14;i<c.length;i++)trs.push(Math.max(h[i]-l[i],Math.abs(h[i]-c[i-1]),Math.abs(l[i]-c[i-1])));
@@ -54,9 +63,10 @@ async function analyze(sym){
  let recSl=side=='LONG'?price*(1-slPct/100):price*(1+slPct/100);
  let recTp=side=='LONG'?price*(1+tpPct/100):price*(1-tpPct/100);
  
- return{sym,price,side,score,long,short,rsi:r,atrPct,slPct,tpPct,recSl,recTp,why:why.join(', ')}}
+ let winChance=Math.max(35,Math.min(72,Math.round(30+score*0.32)));
+ return{sym,price,side,score,long,short,rsi:r,atrPct,slPct,tpPct,recSl,recTp,whaleTag,topLong,takerBuy,funding,winChance,why:why.join(', ')}}
 function renderCards(){let q=($('searchBox').value||'').trim().toUpperCase();let list=q?results.filter(x=>x.sym.includes(q)):results;
- $('cards').innerHTML=list.map(x=>'<div class="card '+x.side.toLowerCase()+'"><span class="badge">'+x.side+' '+x.score+'/100</span> <b>'+x.sym+'</b> $'+x.price+'<br>Long vote '+x.long+' · Short vote '+x.short+' · RSI '+x.rsi.toFixed(0)+'<br>'+x.why+'<br><b>TP</b> $'+x.recTp.toFixed(4)+' (+'+x.tpPct.toFixed(2)+'%) · <b>SL</b> $'+x.recSl.toFixed(4)+' (-'+x.slPct.toFixed(2)+'%) · ATR '+x.atrPct.toFixed(2)+'%<br>'+(x.score>=65?'<button class="mini" onclick="openPos(\''+x.sym+'\')">OPEN '+x.side+' — MAX 5</button>':'<span class="small">Ubos 65, bantay lang</span>')+'</div>').join('');
+ $('cards').innerHTML=list.map(x=>'<div class="card '+x.side.toLowerCase()+'"><span class="badge">'+x.side+' '+x.score+'/100</span> <b>'+x.sym+'</b> $'+x.price+'<br>Long vote '+x.long+' · Short vote '+x.short+' · RSI '+x.rsi.toFixed(0)+'<br>'+x.why+'<br><b>'+x.whaleTag+'</b> · Taker buy '+x.takerBuy.toFixed(0)+'% · Funding '+x.funding.toFixed(3)+'%<br><b>Est. win chance '+x.winChance+'%</b> (score-based, dili guarantee)<br><b>TP</b> $'+x.recTp.toFixed(4)+' (+'+x.tpPct.toFixed(2)+'%) · <b>SL</b> $'+x.recSl.toFixed(4)+' (-'+x.slPct.toFixed(2)+'%) · ATR '+x.atrPct.toFixed(2)+'%<br>'+(x.score>=65?'<button class="mini" onclick="openPos(\''+x.sym+'\')">OPEN '+x.side+' — MAX 5</button>':'<span class="small">Ubos 65, bantay lang</span>')+'</div>').join('');
 if(!list.length)$('cards').innerHTML='<p class=small>Walay match '+q+'</p>'}
 async function scan(){$('status').textContent='Scanning 20...';
  let out=[];for(let s of SYMS){try{out.push(await analyze(s))}catch(e){}}
@@ -85,7 +95,15 @@ async function monitor(){for(let i=positions.length-1;i>=0;i--){let p=positions[
  if(p.side=='LONG'&&(price<=p.sl||price>=p.tp))closePos(i,price<=p.sl?'SL HIT':'TP HIT');
  else if(p.side=='SHORT'&&(price>=p.sl||price<=p.tp))closePos(i,price>=p.sl?'SL HIT':'TP HIT');
  }catch(e){}}renderPos()}
+function connectWs(){try{let streams=SYMS.map(x=>x.toLowerCase()+'@miniTicker').join('/');
+ let ws=new WebSocket('wss://fstream.binance.com/stream?streams='+streams);
+ ws.onopen=()=>log('REALTIME WS CONNECTED live price');
+ ws.onmessage=e=>{let d=JSON.parse(e.data).data;if(!d||!d.s)return;priceMap[d.s]=+d.c;
+  let x=results.find(r=>r.sym==d.s);if(x)x.price=+d.c;
+  if(Date.now()-lastRender>2000){lastRender=Date.now();renderCards();monitor()}};
+ ws.onclose=()=>{log('WS closed, reconnect 3s');setTimeout(connectWs,3000)};
+ ws.onerror=()=>ws.close()}catch(e){log('WS fail '+e.message)}}
 setInterval(()=>{$('clock').textContent=new Date().toLocaleTimeString()},1000);
 setInterval(monitor,5000);setInterval(scan,20000);
-renderPos();scan();log('ASTRA ULTRA FUTURES V1.6 loaded — AUTO RADAR score65+ max5');
+renderPos();scan();connectWs();log('ASTRA ULTRA FUTURES V1.8 loaded — AUTO RADAR score65+ max5');
 </script></body></html>

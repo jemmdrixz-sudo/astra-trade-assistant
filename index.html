@@ -42,6 +42,23 @@ label{display:block;font-size:13px;color:var(--muted);font-weight:700}
 #clock{font-family:ui-monospace,Consolas,monospace;padding:6px 10px;border-radius:999px;background:var(--surface);border:1px solid var(--border);font-size:13px}
 @media(max-width:1100px){.grid{grid-template-columns:1fr}.panel{border-right:0;border-bottom:1px solid var(--border);min-height:auto;padding:16px}}
 @media(max-width:640px){header{padding:10px 14px}.panel{padding:14px 12px 22px}.btnRow{grid-template-columns:1fr}.copyBtn,#autoBtn{min-height:46px;font-size:15px}.token{padding:13px 12px}}
+
+body{background:#05060a}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(60% 45% at 12% 8%,rgba(139,92,246,.18),transparent 65%),radial-gradient(55% 45% at 88% 12%,rgba(29,155,240,.16),transparent 65%),radial-gradient(50% 50% at 50% 95%,rgba(0,230,138,.10),transparent 70%)}
+header{background:rgba(7,9,15,.72);backdrop-filter:blur(20px)}
+.logo{background:linear-gradient(135deg,#fff,#7dd3fc 48%,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.grid{gap:20px;padding:20px 24px 36px;max-width:1720px;margin:0 auto}
+.panel{background:rgba(17,20,30,.66);backdrop-filter:blur(22px);border:1px solid rgba(255,255,255,.09);border-radius:20px;box-shadow:0 20px 50px rgba(0,0,0,.55)}
+.token{background:rgba(20,24,37,.68);transition:transform .2s,box-shadow .2s,border-color .2s}
+.token:hover{transform:translateY(-3px);background:rgba(28,34,52,.85)}
+.token.pos:hover{border-color:rgba(0,230,138,.45);box-shadow:0 12px 30px rgba(0,230,138,.16)}
+.token.neg:hover{border-color:rgba(255,59,92,.45);box-shadow:0 12px 30px rgba(255,59,92,.16)}
+.copyBtn{transition:transform .15s,box-shadow .15s}.copyBtn:hover{transform:translateY(-1px) scale(1.015)}
+.token .copyBtn[onclick*="manualBuy"]{background:linear-gradient(135deg,#00e68a,#00ba7c)!important;color:#031a11!important;box-shadow:0 6px 22px rgba(0,230,138,.35)}
+.badge.pos{background:linear-gradient(135deg,#00e68a,#00ba7c);color:#031a11;box-shadow:0 0 14px rgba(0,230,138,.35)}
+#autoStats,#timerBox{background:linear-gradient(145deg,rgba(25,30,46,.85),rgba(13,16,26,.88))}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16);border-radius:999px}
+@media(max-width:1100px){.grid{padding:16px;gap:16px}}
 </style></head><body>
 <div id="toast">Copied!</div>
 <header><div class="logo">ASTRA BOT</div><span class="small">ALL SOLANA MEME PLATFORMS</span>
@@ -429,7 +446,7 @@ let grad=all.filter(p=>!isPre(p)).map(scoreGrad).sort((a,b)=>b.sc-a.sc);
 candidates=[...grad,...pre].filter(x=>!readDone.has(x.p.baseToken.address)).sort((a,b)=>a.age-b.age).slice(0,30);candidates.forEach(x=>pumpCache[x.p.baseToken.address]=x);
 
 function card(x){let a=x.p.baseToken.address,s=x.sig,cd=inCooldown(a);
-return'<div class="token '+s.cls+'" onclick="pickPump(\''+a+'\')"><span class="badge '+s.cls+'">'+s.label+' '+x.sc+'/100</span>'+(cd?' <span class="badge" style="background:#ffd400;color:#000">COOLDOWN '+mmss((cdUntil(cooldown[a])-Date.now())/1000)+'</span>':'')+(x.ch5>=10?' <span class="badge" style="background:#00ba7c">PUMP +'+x.ch5.toFixed(1)+'% 5m</span>':'')+'<br><b>'+x.platform+' '+(x.type=='pre'?'PRE-GRAD':'GRADUATED')+' '+x.p.baseToken.symbol+'</b> '+x.p.baseToken.name+'<br>mcap '+fmt(x.mcap)+(x.type=='grad'?' liq '+fmt(x.liq):' bonding ~'+x.prog.toFixed(0)+'%')+' vol '+fmt(x.vol)+created(x.p)+x.why.join(', ')+'<div class="addr">'+a+'</div><button class="copyBtn" style="background:#00ba7c;color:#fff" onclick="manualBuy(\''+a+'\',event)">'+(boughtEver.has(a)?'BOUGHT NA — DILI BALIKON':'BUY NOW — AKO MO BUY')+'</button><button class="copyBtn" onclick="copyAddr(\''+a+'\',event)">'+(s.can?'COPY TOKEN ADDRESS':'COPY GIHAPON — RISK NIMO')+'</button></div></div>'}
+return'<div class="token '+s.cls+'" onclick="pickPump(\''+a+'\')"><span class="badge '+s.cls+'">'+s.label+' '+x.sc+'/100</span>'+(cd?' <span class="badge" style="background:#ffd400;color:#000">COOLDOWN '+mmss((cdUntil(cooldown[a])-Date.now())/1000)+'</span>':'')+(x.ch5>=10?' <span class="badge" style="background:#00ba7c">PUMP +'+x.ch5.toFixed(1)+'% 5m</span>':'')+'<br><b>'+x.platform+' '+(x.type=='pre'?'PRE-GRAD':'GRADUATED')+' '+x.p.baseToken.symbol+'</b> '+x.p.baseToken.name+'<br>mcap '+fmt(x.mcap)+(x.type=='grad'?' liq '+fmt(x.liq):' bonding ~'+x.prog.toFixed(0)+'%')+' vol '+fmt(x.vol)+created(x.p)+x.why.join(', ')+'<div class="addr">'+a+'</div><button class="copyBtn" style="background:#00ba7c;color:#fff" onclick="manualBuy(\''+a+'\',event)">'+(boughtEver.has(a)?'BOUGHT NA — DILI BALIKON':'BUY NOW — AKO MO BUY')+'</button><button class="copyBtn" onclick="copyAddr(\''+a+'\',event)">'+(s.can?'COPY TOKEN ADDRESS':'COPY GIHAPON — RISK NIMO')+'</button></div>'}
 $('scan').innerHTML='<h3>GRADUATED — ALL PLATFORMS · scan '+new Date().toLocaleTimeString()+'</h3>'+([...grad].sort((a,b)=>(inCooldown(a.p.baseToken.address)||boughtEver.has(a.p.baseToken.address))-(inCooldown(b.p.baseToken.address)||boughtEver.has(b.p.baseToken.address))||a.age-b.age||b.sc-a.sc).slice(0,10).map(card).join('')||'None')+'<h3>PRE-GRADUATE — ALL PLATFORMS</h3>'+([...pre].sort((a,b)=>(inCooldown(a.p.baseToken.address)||boughtEver.has(a.p.baseToken.address))-(inCooldown(b.p.baseToken.address)||boughtEver.has(b.p.baseToken.address))||a.age-b.age||b.sc-a.sc).slice(0,10).map(card).join('')||'None');
 let green=candidates.filter(x=>x.sig.can),pass=green.filter(x=>entryPass(x)&&!inCooldown(x.p.baseToken.address)&&!boughtEver.has(x.p.baseToken.address)&&!readDone.has(x.p.baseToken.address));
 log('Radar fresh green: '+green.length+' / '+candidates.length+' | PASS entry: '+pass.length+(pass.length?' '+pass[0].p.baseToken.symbol+' '+pass[0].sc:''))}
@@ -447,7 +464,7 @@ if(!p){$('tokenInfo').innerHTML='NO PAIR<div class="addr">'+addr+'</div>';return
 $('tokenInfo').innerHTML='<b style="color:#fff">'+p.baseToken.symbol+'</b>'+created(p)+'mcap '+fmt(p.marketCap||p.fdv)+' liq '+fmt(p.liquidity?.usd||0)+' vol '+fmt(p.volume?.h24||0)+'<div class="addr">'+addr+'</div><button class="copyBtn" onclick="copyAddr(\''+addr+'\',event)">COPY ADDRESS</button>'}
 catch(e){$('tokenInfo').textContent='Error '+e.message}}
 loadBurner();pumpList();setInterval(pumpList,10000);
-log('SUPER SNIPER V8.4 loaded — new UI + manual BUY fixed');
+log('SUPER SNIPER V8.5 loaded — glass UI catchy eyes');
 </script></body></html>let pumps=candidates.filter(x=>x.ch5>=10&&x.br>=60&&x.age<=360).sort((a,b)=>b.ch5-a.ch5).slice(0,3);
 pumps.forEach(x=>{let m=x.p.baseToken.address;
 if(!pumpAlerted[m]||Date.now()-pumpAlerted[m]>300000){pumpAlerted[m]=Date.now();

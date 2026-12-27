@@ -402,8 +402,24 @@ let x={p,sc:Math.max(0,Math.min(100,sc)),why,prog:100,liq,...d,type:'grad',platf
 let pre=all.filter(isPre).map(scorePre).sort((a,b)=>b.sc-a.sc);
 let grad=all.filter(p=>!isPre(p)).map(scoreGrad).sort((a,b)=>b.sc-a.sc);
 candidates=[...grad,...pre].filter(x=>!readDone.has(x.p.baseToken.address)).sort((a,b)=>a.age-b.age).slice(0,30);candidates.forEach(x=>pumpCache[x.p.baseToken.address]=x);
+
+async function manualBuy(mint,ev){if(ev)ev.stopPropagation();
+let x=pumpCache[mint];if(!x)return alert('Scan una boss');
+if(!burner)return alert('Create burner + fund una boss');
+if(boughtEver.has(mint))return alert('Napalitan na ni boss, one-buy forever');
+if(positions.some(p=>p.mint==mint))return alert('Open na position ani boss');
+let per=+$('autoSol').value;
+await refreshBurner();
+if(burnerBal<per+0.002)return alert('Kulang balance boss: '+burnerBal.toFixed(4)+' SOL, need '+(per+0.002).toFixed(4));
+if(!confirm('BUY '+x.p.baseToken.symbol+' '+per+' SOL? Score '+x.sc+'/100'))return;
+try{log('MANUAL BUY '+x.p.baseToken.symbol+' '+per+' SOL score '+x.sc);
+let r=await burnerSwap(WSOL,mint,Math.floor(per*1e9),x.type=='pre'?1000:300);
+boughtEver.add(mint);readDone.add(mint);lastBuyAt=Date.now();beep(880,220);
+positions.push({mint,symbol:x.p.baseToken.symbol,solSpent:per,tokenRaw:+r.q.outAmount,entryPrice:+x.p.priceUsd,peakPrice:+x.p.priceUsd,peakPnl:0,peakLiq:x.p.liquidity?.usd||0,time:Date.now(),tookProfit:false,pnl:0,rugInfo:'manual buy, watching...'});
+savePos();log('BOUGHT MANUAL '+x.p.baseToken.symbol);refreshBurner();pumpList()}
+catch(e){log('Manual buy fail '+x.p.baseToken.symbol+' '+e.message);alert('Buy fail: '+e.message)}}
 function card(x){let a=x.p.baseToken.address,s=x.sig,cd=inCooldown(a);
-return'<div class="token '+s.cls+'" onclick="pickPump(\''+a+'\')"><span class="badge '+s.cls+'">'+s.label+' '+x.sc+'/100</span>'+(cd?' <span class="badge" style="background:#ffd400;color:#000">COOLDOWN '+mmss((cdUntil(cooldown[a])-Date.now())/1000)+'</span>':'')+(x.ch5>=10?' <span class="badge" style="background:#00ba7c">PUMP +'+x.ch5.toFixed(1)+'% 5m</span>':'')+'<br><b>'+x.platform+' '+(x.type=='pre'?'PRE-GRAD':'GRADUATED')+' '+x.p.baseToken.symbol+'</b> '+x.p.baseToken.name+'<br>mcap '+fmt(x.mcap)+(x.type=='grad'?' liq '+fmt(x.liq):' bonding ~'+x.prog.toFixed(0)+'%')+' vol '+fmt(x.vol)+created(x.p)+x.why.join(', ')+'<div class="addr">'+a+'</div><button class="copyBtn" onclick="copyAddr(\''+a+'\',event)">'+(s.can?'COPY TOKEN ADDRESS':'COPY GIHAPON — RISK NIMO')+'</button></div>'}
+return'<div class="token '+s.cls+'" onclick="pickPump(\''+a+'\')"><span class="badge '+s.cls+'">'+s.label+' '+x.sc+'/100</span>'+(cd?' <span class="badge" style="background:#ffd400;color:#000">COOLDOWN '+mmss((cdUntil(cooldown[a])-Date.now())/1000)+'</span>':'')+(x.ch5>=10?' <span class="badge" style="background:#00ba7c">PUMP +'+x.ch5.toFixed(1)+'% 5m</span>':'')+'<br><b>'+x.platform+' '+(x.type=='pre'?'PRE-GRAD':'GRADUATED')+' '+x.p.baseToken.symbol+'</b> '+x.p.baseToken.name+'<br>mcap '+fmt(x.mcap)+(x.type=='grad'?' liq '+fmt(x.liq):' bonding ~'+x.prog.toFixed(0)+'%')+' vol '+fmt(x.vol)+created(x.p)+x.why.join(', ')+'<div class="addr">'+a+'</div><button class="copyBtn" style="background:#00ba7c;color:#fff" onclick="manualBuy(\''+a+'\',event)">'+(boughtEver.has(a)?'BOUGHT NA — DILI BALIKON':'BUY NOW — AKO MO BUY')+'</button><button class="copyBtn" onclick="copyAddr(\''+a+'\',event)">'+(s.can?'COPY TOKEN ADDRESS':'COPY GIHAPON — RISK NIMO')+'</button></div>'}
 $('scan').innerHTML='<h3>GRADUATED — ALL PLATFORMS · scan '+new Date().toLocaleTimeString()+'</h3>'+([...grad].sort((a,b)=>(inCooldown(a.p.baseToken.address)||boughtEver.has(a.p.baseToken.address))-(inCooldown(b.p.baseToken.address)||boughtEver.has(b.p.baseToken.address))||a.age-b.age||b.sc-a.sc).slice(0,10).map(card).join('')||'None')+'<h3>PRE-GRADUATE — ALL PLATFORMS</h3>'+([...pre].sort((a,b)=>(inCooldown(a.p.baseToken.address)||boughtEver.has(a.p.baseToken.address))-(inCooldown(b.p.baseToken.address)||boughtEver.has(b.p.baseToken.address))||a.age-b.age||b.sc-a.sc).slice(0,10).map(card).join('')||'None');
 let green=candidates.filter(x=>x.sig.can),pass=green.filter(x=>entryPass(x)&&!inCooldown(x.p.baseToken.address)&&!boughtEver.has(x.p.baseToken.address)&&!readDone.has(x.p.baseToken.address));
 log('Radar fresh green: '+green.length+' / '+candidates.length+' | PASS entry: '+pass.length+(pass.length?' '+pass[0].p.baseToken.symbol+' '+pass[0].sc:''))}
@@ -421,7 +437,7 @@ if(!p){$('tokenInfo').innerHTML='NO PAIR<div class="addr">'+addr+'</div>';return
 $('tokenInfo').innerHTML='<b style="color:#fff">'+p.baseToken.symbol+'</b>'+created(p)+'mcap '+fmt(p.marketCap||p.fdv)+' liq '+fmt(p.liquidity?.usd||0)+' vol '+fmt(p.volume?.h24||0)+'<div class="addr">'+addr+'</div><button class="copyBtn" onclick="copyAddr(\''+addr+'\',event)">COPY ADDRESS</button>'}
 catch(e){$('tokenInfo').textContent='Error '+e.message}}
 loadBurner();pumpList();setInterval(pumpList,10000);
-log('SUPER SNIPER V8.2 loaded — fast scan gamay basahon');
+log('SUPER SNIPER V8.3 loaded — manual BUY NOW button');
 </script></body></html>let pumps=candidates.filter(x=>x.ch5>=10&&x.br>=60&&x.age<=360).sort((a,b)=>b.ch5-a.ch5).slice(0,3);
 pumps.forEach(x=>{let m=x.p.baseToken.address;
 if(!pumpAlerted[m]||Date.now()-pumpAlerted[m]>300000){pumpAlerted[m]=Date.now();

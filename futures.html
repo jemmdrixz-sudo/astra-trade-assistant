@@ -9,7 +9,7 @@ button,select,input{background:#fff;color:#090d16;border:0;border-radius:999px;p
 #log{max-height:260px;overflow:auto;font-family:ui-monospace,monospace;font-size:12px}.mini{padding:7px 13px;font-size:12px}.danger{background:#e11d48;color:#fff}
 @media(max-width:1000px){.grid{grid-template-columns:1fr;padding:12px}}</style></head><body>
 <header><div class="logo">ASTRA ULTRA FUTURES</div><span class="small">Core 8 + ICT Lite · Radar 20 · Max 5 Positions</span><span style="margin-left:auto" class="small" id="clock"></span></header>
-<div class="grid"><section class="panel"><h3>Radar — Top Score Una</h3><div class="small">Entry score 65+ ra. 20x default, 30x score 75+, 50x score 85+ ra.</div><br><button onclick="scan()">REFRESH RADAR</button> <span id="status" class="small">Loading...</span><div id="cards"></div></section>
+<div class="grid"><section class="panel"><h3>Radar — Top Score Una</h3><div class="small">Entry score 65+ ra. 20x default, 30x score 75+, 50x score 85+ ra.</div><br><input id="searchBox" placeholder="Search SOL, BTC, ETH..." oninput="renderCards()" style="font-size:16px"><button onclick="scan()">REFRESH RADAR</button> <span id="status" class="small">Loading...</span><div id="cards"></div></section>
 <section class="panel"><h3>Risk Control</h3>
 <label>Leverage cross</label><select id="lev"><option>20</option><option>30</option><option>50</option></select>
 <label>Margin per position USDT</label><input id="margin" type="number" value="3" step="1">
@@ -55,10 +55,13 @@ async function analyze(sym){
  let recTp=side=='LONG'?price*(1+tpPct/100):price*(1-tpPct/100);
  
  return{sym,price,side,score,long,short,rsi:r,atrPct,slPct,tpPct,recSl,recTp,why:why.join(', ')}}
+function renderCards(){let q=($('searchBox').value||'').trim().toUpperCase();let list=q?results.filter(x=>x.sym.includes(q)):results;
+ $('cards').innerHTML=list.map(x=>'<div class="card '+x.side.toLowerCase()+'"><span class="badge">'+x.side+' '+x.score+'/100</span> <b>'+x.sym+'</b> $'+x.price+'<br>Long vote '+x.long+' · Short vote '+x.short+' · RSI '+x.rsi.toFixed(0)+'<br>'+x.why+'<br><b>TP</b> $'+x.recTp.toFixed(4)+' (+'+x.tpPct.toFixed(2)+'%) · <b>SL</b> $'+x.recSl.toFixed(4)+' (-'+x.slPct.toFixed(2)+'%) · ATR '+x.atrPct.toFixed(2)+'%<br>'+(x.score>=65?'<button class="mini" onclick="openPos(\''+x.sym+'\')">OPEN '+x.side+' — MAX 5</button>':'<span class="small">Ubos 65, bantay lang</span>')+'</div>').join('');
+if(!list.length)$('cards').innerHTML='<p class=small>Walay match '+q+'</p>'}
 async function scan(){$('status').textContent='Scanning 20...';
  let out=[];for(let s of SYMS){try{out.push(await analyze(s))}catch(e){}}
  results=out.sort((a,b)=>b.score-a.score);
- $('cards').innerHTML=results.map(x=>'<div class="card '+x.side.toLowerCase()+'"><span class="badge">'+x.side+' '+x.score+'/100</span> <b>'+x.sym+'</b> $'+x.price+'<br>Long vote '+x.long+' · Short vote '+x.short+' · RSI '+x.rsi.toFixed(0)+'<br>'+x.why+'<br><b>TP</b> $'+x.recTp.toFixed(4)+' (+'+x.tpPct.toFixed(2)+'%) · <b>SL</b> $'+x.recSl.toFixed(4)+' (-'+x.slPct.toFixed(2)+'%) · ATR '+x.atrPct.toFixed(2)+'%<br>'+(x.score>=65?'<button class="mini" onclick="openPos(\''+x.sym+'\')">OPEN '+x.side+' — MAX 5</button>':'<span class="small">Ubos 65, bantay lang</span>')+'</div>').join('');
+ renderCards();
  $('status').textContent='Scan '+new Date().toLocaleTimeString()+' · 65+ : '+results.filter(x=>x.score>=65).length;
  log('Radar done top '+(results[0]?results[0].sym+' '+results[0].side+' '+results[0].score:''));monitor();huntAuto()}
 function save(){localStorage.setItem('astraFutPos',JSON.stringify(positions));renderPos()}
@@ -84,5 +87,5 @@ async function monitor(){for(let i=positions.length-1;i>=0;i--){let p=positions[
  }catch(e){}}renderPos()}
 setInterval(()=>{$('clock').textContent=new Date().toLocaleTimeString()},1000);
 setInterval(monitor,5000);setInterval(scan,20000);
-renderPos();scan();log('ASTRA ULTRA FUTURES V1.5 loaded — AUTO RADAR score65+ max5');
+renderPos();scan();log('ASTRA ULTRA FUTURES V1.6 loaded — AUTO RADAR score65+ max5');
 </script></body></html>

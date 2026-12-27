@@ -9,24 +9,24 @@ button,select,input{background:#fff;color:#090d16;border:0;border-radius:999px;p
 #log{max-height:260px;overflow:auto;font-family:ui-monospace,monospace;font-size:12px}.mini{padding:7px 13px;font-size:12px}.danger{background:#e11d48;color:#fff}
 @media(max-width:1000px){.grid{grid-template-columns:1fr;padding:12px}}</style></head><body>
 <header><div class="logo">ASTRA ULTRA FUTURES</div><span class="small">Core 8 + ICT Lite · Radar 20 · Max 5 Positions</span><span style="margin-left:auto" class="small" id="clock"></span></header>
-<div class="grid"><section class="panel"><h3>Radar — Top Score Una</h3><div class="small">Entry score 80+ ra. 20x default, 50x score 90+ ra.</div><br><button onclick="scan()">REFRESH RADAR</button> <span id="status" class="small">Loading...</span><div id="cards"></div></section>
+<div class="grid"><section class="panel"><h3>Radar — Top Score Una</h3><div class="small">Entry score 65+ ra. 20x default, 30x score 75+, 50x score 85+ ra.</div><br><button onclick="scan()">REFRESH RADAR</button> <span id="status" class="small">Loading...</span><div id="cards"></div></section>
 <section class="panel"><h3>Risk Control</h3>
 <label>Leverage cross</label><select id="lev"><option>20</option><option>30</option><option>50</option></select>
 <label>Margin per position USDT</label><input id="margin" type="number" value="3" step="1">
 <label>Max positions</label><input id="maxPos" type="number" value="5" min="1" max="5">
 <div class="card" id="stats">Positions 0/5</div><div id="positions"></div>
-<button class="danger" onclick="closeAll('KILL SWITCH')">KILL SWITCH — CLOSE ALL</button>
+<button id="autoBtn" onclick="toggleAuto()" style="width:100%;margin-bottom:10px">ACTIVATE AUTO RADAR</button><button class="danger" onclick="closeAll('KILL SWITCH')">KILL SWITCH — CLOSE ALL</button>
 <h3>Bot Log</h3><div id="log"></div><p class="small">V1 radar + position monitor. Live OKX execution sunod human test order, API secret ayaw i-paste bisan asa gawas bot.</p></section></div>
 <script>
 const $=id=>document.getElementById(id);
 const SYMS=['SOLUSDT','BTCUSDT','ETHUSDT','XRPUSDT','DOGEUSDT','BNBUSDT','ADAUSDT','LINKUSDT','AVAXUSDT','SUIUSDT','NEARUSDT','LTCUSDT','DOTUSDT','UNIUSDT','AAVEUSDT','INJUSDT','OPUSDT','ARBUSDT','PEPEUSDT','WIFUSDT'];
-let results=[],positions=JSON.parse(localStorage.getItem('astraFutPos')||'[]');
+let results=[],auto=false,lastAutoOpen=0,positions=JSON.parse(localStorage.getItem('astraFutPos')||'[]');
 function log(m){$('log').innerHTML='<div>'+new Date().toLocaleTimeString()+' '+m+'</div>'+$('log').innerHTML}
 function ema(a,n){let k=2/(n+1),e=a[0];for(let i=1;i<a.length;i++)e=a[i]*k+e*(1-k);return e}
 function rsi(c,n=14){let g=0,l=0;for(let i=c.length-n;i<c.length;i++){let d=c[i]-c[i-1];if(d>0)g+=d;else l-=d}return l==0?100:100-100/(1+g/l)}
 async function analyze(sym){
  let k=await(await fetch('https://fapi.binance.com/fapi/v1/klines?symbol='+sym+'&interval=15m&limit=100')).json();
- let c=k.map(x=>+x[4]),h=k.map(x=>+x[2]),l=k.map(x=>+x[3]),v=k.map(x=>+x[5]),price=c[c.length-1];
+ let o=k.map(x=>+x[1]),c=k.map(x=>+x[4]),h=k.map(x=>+x[2]),l=k.map(x=>+x[3]),v=k.map(x=>+x[5]),price=c[c.length-1];
  let e9=ema(c,9),e21=ema(c,21),e50=ema(c,50),r=rsi(c);
  let macd=ema(c,12)-ema(c,26);
  let vwap=k.reduce((s,x)=>s+((+x[2]+ +x[3]+ +x[4])/3)*+x[5],0)/v.reduce((a,b)=>a+b,0);
@@ -35,6 +35,9 @@ async function analyze(sym){
  let volAvg=v.slice(-21,-1).reduce((a,b)=>a+b,0)/20,volSpike=v[v.length-1]/volAvg;
  let sweepLow=l[l.length-1]<lo&&price>lo,sweepHigh=h[h.length-1]>hi&&price<hi;
  let long=0,short=0,why=[];
+ if(price>e50){long+=10;why.push('above EMA50')}else{short+=10;why.push('below EMA50')}
+ if(e9>e21){long+=8;why.push('EMA9>21')}else{short+=8;why.push('EMA9<21')}
+ if(c[c.length-1]>o[o.length-1]){long+=6;why.push('green candle')}else{short+=6;why.push('red candle')}
  if(e9>e21&&e21>e50){long+=20;why.push('EMA uptrend')}else if(e9<e21&&e21<e50){short+=20;why.push('EMA downtrend')}
  if(price>vwap){long+=12;why.push('above VWAP')}else{short+=12;why.push('below VWAP')}
  if(macd>0){long+=10;why.push('MACD +')}else{short+=10;why.push('MACD -')}
@@ -43,26 +46,34 @@ async function analyze(sym){
  if(sweepLow){long+=14;why.push('liquidity sweep low')}if(sweepHigh){short+=14;why.push('liquidity sweep high')}
  if(volSpike>=1.5){if(long>short)long+=10;else short+=10;why.push('volume '+volSpike.toFixed(1)+'x')}
  if(price>mean+2*sd){short+=6;why.push('Bollinger top')}else if(price<mean-2*sd){long+=6;why.push('Bollinger bottom')}
+ if(r>72){long-=12;why.push('RSI overbought -12')}if(r<28){short-=12;why.push('RSI oversold -12')}
  let side=long>=short?'LONG':'SHORT',score=Math.max(long,short);
- if(score<55)side='WAIT';
- return{sym,price,side,score,long,short,rsi:r,why:why.join(', ')}}
+ let trs=[];for(let i=c.length-14;i<c.length;i++)trs.push(Math.max(h[i]-l[i],Math.abs(h[i]-c[i-1]),Math.abs(l[i]-c[i-1])));
+ let atr=trs.reduce((a,b)=>a+b,0)/trs.length,atrPct=atr/price*100;
+ let slPct=Math.max(0.6,Math.min(2.5,atrPct*1.5)),tpPct=slPct*2;
+ let recSl=side=='LONG'?price*(1-slPct/100):price*(1+slPct/100);
+ let recTp=side=='LONG'?price*(1+tpPct/100):price*(1-tpPct/100);
+ 
+ return{sym,price,side,score,long,short,rsi:r,atrPct,slPct,tpPct,recSl,recTp,why:why.join(', ')}}
 async function scan(){$('status').textContent='Scanning 20...';
  let out=[];for(let s of SYMS){try{out.push(await analyze(s))}catch(e){}}
  results=out.sort((a,b)=>b.score-a.score);
- $('cards').innerHTML=results.map(x=>'<div class="card '+x.side.toLowerCase()+'"><span class="badge">'+x.side+' '+x.score+'/100</span> <b>'+x.sym+'</b> $'+x.price+'<br>Long vote '+x.long+' · Short vote '+x.short+' · RSI '+x.rsi.toFixed(0)+'<br>'+x.why+'<br>'+(x.score>=80?'<button class="mini" onclick="openPos(\''+x.sym+'\')">OPEN '+x.side+' — MAX 5</button>':'<span class="small">Wait 80+</span>')+'</div>').join('');
- $('status').textContent='Scan '+new Date().toLocaleTimeString()+' · 80+ : '+results.filter(x=>x.score>=80).length;
- log('Radar done top '+(results[0]?results[0].sym+' '+results[0].side+' '+results[0].score:''));monitor()}
+ $('cards').innerHTML=results.map(x=>'<div class="card '+x.side.toLowerCase()+'"><span class="badge">'+x.side+' '+x.score+'/100</span> <b>'+x.sym+'</b> $'+x.price+'<br>Long vote '+x.long+' · Short vote '+x.short+' · RSI '+x.rsi.toFixed(0)+'<br>'+x.why+'<br><b>TP</b> $'+x.recTp.toFixed(4)+' (+'+x.tpPct.toFixed(2)+'%) · <b>SL</b> $'+x.recSl.toFixed(4)+' (-'+x.slPct.toFixed(2)+'%) · ATR '+x.atrPct.toFixed(2)+'%<br>'+(x.score>=65?'<button class="mini" onclick="openPos(\''+x.sym+'\')">OPEN '+x.side+' — MAX 5</button>':'<span class="small">Ubos 65, bantay lang</span>')+'</div>').join('');
+ $('status').textContent='Scan '+new Date().toLocaleTimeString()+' · 65+ : '+results.filter(x=>x.score>=65).length;
+ log('Radar done top '+(results[0]?results[0].sym+' '+results[0].side+' '+results[0].score:''));monitor();huntAuto()}
 function save(){localStorage.setItem('astraFutPos',JSON.stringify(positions));renderPos()}
-function openPos(sym){let x=results.find(r=>r.sym==sym);if(!x)return;
- if(positions.length>=Math.min(5,+$('maxPos').value))return alert('Max 5 positions na boss');
- if(positions.some(p=>p.sym==sym))return alert('Open na '+sym);
- if(positions.filter(p=>p.side==x.side).length>=3)return alert('Max 3 same direction boss, correlation guard');
- let lev=+$('lev').value;if(lev==50&&x.score<90)return alert('50x score 90+ ra boss');
- let sl=x.side=='LONG'?x.price*0.985:x.price*1.015,tp=x.side=='LONG'?x.price*1.03:x.price*0.97;
- if(!confirm(x.side+' '+sym+' '+lev+'x cross margin $'+$('margin').value+' score '+x.score+'?'))return;
- positions.push({sym,side:x.side,entry:x.price,sl,tp,lev,margin:+$('margin').value,score:x.score,time:Date.now(),pnl:0});save();log('OPEN '+x.side+' '+sym+' '+lev+'x score '+x.score)}
+function toggleAuto(){auto=!auto;$('autoBtn').textContent=auto?'AUTO RADAR ON — click STOP':'ACTIVATE AUTO RADAR';$('autoBtn').style.background=auto?'#e11d48':'#fff';$('autoBtn').style.color=auto?'#fff':'#090d16';log(auto?'AUTO RADAR ON score65+ max5':'AUTO RADAR OFF');if(auto)scan()}
+function huntAuto(){if(!auto||Date.now()-lastAutoOpen<60000)return;let cand=results.filter(x=>x.score>=65&&true);for(let x of cand){if(positions.length>=Math.min(5,+$('maxPos').value))break;if(openPos(x.sym,true)){lastAutoOpen=Date.now();log('AUTO OPEN '+x.side+' '+x.sym+' score '+x.score);break}}}
+function openPos(sym,autoFlag){let x=results.find(r=>r.sym==sym);if(!x)return;
+ if(positions.length>=Math.min(5,+$('maxPos').value)){if(!autoFlag)alert('Max 5 positions na boss');return false}
+ if(positions.some(p=>p.sym==sym)){if(!autoFlag)alert('Open na '+sym);return false}
+ if(positions.filter(p=>p.side==x.side).length>=3){if(!autoFlag)alert('Max 3 same direction boss');return false}
+ let lev=+$('lev').value;if(lev==50&&x.score<85){if(!autoFlag)alert('50x score 85+ ra boss');return false}if(lev==30&&x.score<75){if(!autoFlag)alert('30x score 75+ ra boss');return false}
+ let sl=x.recSl,tp=x.recTp;
+ if(!autoFlag&&!confirm(x.side+' '+sym+' '+lev+'x cross margin $'+$('margin').value+' score '+x.score+'?'))return false;
+ positions.push({sym,side:x.side,entry:x.price,sl,tp,lev,margin:+$('margin').value,score:x.score,time:Date.now(),pnl:0});save();log('OPEN '+x.side+' '+sym+' '+lev+'x score '+x.score);return true}
 function renderPos(){$('stats').innerHTML='Positions <b>'+positions.length+'/5</b> · Long '+positions.filter(p=>p.side=='LONG').length+' · Short '+positions.filter(p=>p.side=='SHORT').length+'<br>Total margin $'+positions.reduce((s,p)=>s+p.margin,0);
- $('positions').innerHTML=positions.map((p,i)=>'<div class="card '+(p.side=='LONG'?'long':'short')+'"><b>'+p.side+' '+p.sym+'</b> '+p.lev+'x cross $'+p.margin+'<br>Entry $'+p.entry+' SL $'+p.sl.toFixed(4)+' TP $'+p.tp.toFixed(4)+'<br>PnL margin <b class="'+(p.pnl>=0?'green':'red')+'">'+p.pnl.toFixed(1)+'%</b><br><button class="mini danger" onclick="closePos('+i+',\'MANUAL\')">CLOSE</button></div>').join('')||'<p class="small">No open positions</p>'}
+ $('positions').innerHTML=positions.map((p,i)=>'<div class="card '+(p.side=='LONG'?'long':'short')+'"><b>'+p.side+' '+p.sym+'</b> '+p.lev+'x cross $'+p.margin+'<br>Entry $'+p.entry+' TP $'+p.tp.toFixed(4)+' SL $'+p.sl.toFixed(4)+'<br>PnL margin <b class="'+(p.pnl>=0?'green':'red')+'">'+p.pnl.toFixed(1)+'%</b><br><button class="mini danger" onclick="closePos('+i+',\'MANUAL\')">CLOSE</button></div>').join('')||'<p class="small">No open positions</p>'}
 function closePos(i,why){let p=positions[i];if(!p)return;log('CLOSE '+p.sym+' '+why+' PnL '+p.pnl.toFixed(1)+'%');positions.splice(i,1);save()}
 function closeAll(why){positions=[];save();log(why+' all closed')}
 async function monitor(){for(let i=positions.length-1;i>=0;i--){let p=positions[i];
@@ -72,6 +83,6 @@ async function monitor(){for(let i=positions.length-1;i>=0;i--){let p=positions[
  else if(p.side=='SHORT'&&(price>=p.sl||price<=p.tp))closePos(i,price>=p.sl?'SL HIT':'TP HIT');
  }catch(e){}}renderPos()}
 setInterval(()=>{$('clock').textContent=new Date().toLocaleTimeString()},1000);
-setInterval(monitor,5000);setInterval(scan,60000);
-renderPos();scan();log('ASTRA ULTRA FUTURES V1 loaded — radar 20 max5');
+setInterval(monitor,5000);setInterval(scan,20000);
+renderPos();scan();log('ASTRA ULTRA FUTURES V1.5 loaded — AUTO RADAR score65+ max5');
 </script></body></html>

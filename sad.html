@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sad Animation Bot</title>
+<title>Sad Animation Bot v2</title>
 <style>
 *{box-sizing:border-box;font-family:Inter,system-ui,Arial}body{margin:0;background:#0b0618;color:#fff}
 header{padding:16px 20px;background:linear-gradient(90deg,#312e81,#7c3aed,#db2777)}h1{margin:0;font-size:23px}
@@ -12,7 +12,7 @@ button{width:100%;padding:12px;margin-top:9px;border:0;border-radius:12px;font-w
 button.alt{background:#312e81}canvas{width:100%;max-width:380px;aspect-ratio:9/16;background:#111;border-radius:18px;display:block;margin:auto}
 .scene{border:1px solid #ffffff22;border-radius:12px;padding:10px;margin:8px 0;font-size:13px}.scene b{color:#facc15}small{color:#cbd5e1}
 </style></head><body>
-<header><h1>😭 Sad Animation Bot</h1><small>Paste script → summarize → detect → animation → English / Tagalog narrator</small></header>
+<header><h1>😭 Sad Animation Bot v2</h1><small>Paste script → summarize → detect → animation → English / Tagalog narrator</small></header>
 <main>
 <section class="card"><h3>1. Paste sad story script</h3>
 <textarea id="script" placeholder="Paste English, Tagalog, or Bisaya sad story here..."></textarea>
@@ -69,8 +69,17 @@ const DICT=[
 ];
 const EMO_WORDS=/died|namatay|patay|never|alone|usa ra|nag-iisa|last|katapusan|huli|goodbye|paalam|cry|hilak|umiyak|wait|hulat|hintay|mother|mama|nanay|pulubi|beggar|walay kwarta|no money|walang pera|hospital|letter|sulatsulat|liham/gi;
 function detect(text,prev){
-  const s={text:text.trim(),char:prev?.char||"girl",place:prev?.place||"door",action:"look",emotion:2,fx:"",prop:"",cloth:prev?.cloth||"normal",color:prev?.color||null};
-  for(const [re,k,v] of DICT) if(re.test(text)) s[k]=v;
+  const s={text:text.trim(),char:prev?.mainChar||"girl",mainChar:prev?.mainChar||null,place:"house",action:"look",emotion:2,fx:"",prop:"",cloth:"normal",color:prev?.color||null};
+  let foundChar=null,foundPlace=null;
+  for(const [re,k,v] of DICT) if(re.test(text)){ if(k==="char"&&!foundChar)foundChar=v; else if(k==="place"&&!foundPlace)foundPlace=v; else if(k!=="char"&&k!=="place")s[k]=v; }
+  if(foundChar){s.char=foundChar; if(!s.mainChar && (foundChar==="girl"||foundChar==="boy"||foundChar==="dog"))s.mainChar=foundChar;}
+  if(!s.mainChar)s.mainChar=s.char;
+  // Pronoun sentences return to main character, not last mentioned mother/father
+  if(!foundChar || /^\s*(she|he|siya|it)\b/i.test(text)) s.char=s.mainChar;
+  if(foundPlace)s.place=foundPlace;
+  else if(/night|gabii|gabi|teddy|letter|sulatsulat|liham/i.test(text))s.place="room";
+  else if(/coins|kwarta|pera|food|pagkaon|pagkain/i.test(text))s.place="house";
+  else if(prev?.place && prev.place!=="bus")s.place=prev.place;
   if(/died|namatay|never came|wala na mobalik|hindi na bumalik|goodbye|paalam/i.test(text)) s.emotion=5;
   else if(/cried|hilak|umiyak|alone|nag-iisa|beggar|pulubi/i.test(text)) s.emotion=4;
   else if(/sad|mingaw|malungkot|rain|ulan|no money|walay kwarta|walang pera/i.test(text)) s.emotion=3;
@@ -99,6 +108,25 @@ function translate(text,lang){
   }
   return t;
 }
+
+const TL_CHAR={girl:"ang batang babae",boy:"ang batang lalaki",mother:"ang kanyang ina",father:"ang kanyang ama",grandmother:"ang matandang lola",grandfather:"ang matandang lolo",dog:"ang matandang aso",cat:"ang pusa"};
+const TL_PLACE={door:"sa pinto",house:"sa bahay",room:"sa kwarto",hospital:"sa ospital",school:"sa paaralan",street:"sa kalye",park:"sa parke",cemetery:"sa sementeryo",store:"sa tindahan",market:"sa palengke",church:"sa simbahan",sea:"sa tabing-dagat",river:"sa ilog",mountain:"sa bundok",forest:"sa gubat",bridge:"sa tulay",bus:"sa terminal"};
+const TL_ACTION={wait:"Naghintay",cry:"Umiyak",hug:"Niyakap niya ang mahal niya",walk:"Naglakad palayo",run:"Tumakbo",sit:"Umupo nang mag-isa",sleep:"Natutulog",pray:"Nagdasal",wave:"Kumaway bilang paalam",count:"Binilang ang kanyang mga barya",talk:"Nagsalita nang mahina",angry:"Sumigaw sa galit",beg:"Namamalimos sa kalye",laugh:"Ngumiti kahit masakit",look:"Tumingin nang malayo"};
+function sceneText(s,lang){
+  if(lang!=="tl")return s.text;
+  let t=TL_ACTION[s.action]||"Tumingin";
+  t+=" "+(TL_CHAR[s.char]||"siya")+" "+(TL_PLACE[s.place]||"");
+  if(s.cloth==="pulubi")t+=", suot ang punit na damit";
+  if(s.prop==="coins")t+=", pero hindi sapat ang pera";
+  if(s.prop==="letter")t+=", hawak ang liham ng kanyang ina";
+  if(s.prop==="teddy")t+=", yakap ang kanyang teddy bear";
+  if(s.prop==="food")t+=", at binigyan siya ng mainit na tinapay";
+  if(/every day|kada adlaw|araw-araw/i.test(s.text))t+=" araw-araw";
+  if(/never|wala na|hindi na/i.test(s.text))t+=", at hindi na siya nakalimutan";
+  if(s.emotion>=4&&s.action!=="cry")t+=", habang tumutulo ang luha";
+  return t+".";
+}
+
 function summarize(text,mins){
   let parts=text.replace(/\s+/g," ").match(/[^.!?]+[.!?]+|[^.!?]+$/g)||[];
   parts=parts.map(x=>x.trim()).filter(x=>x.length>8);
@@ -196,13 +224,13 @@ function character(s,t){
   if(s.cloth==="pulubi"){g.font="64px Arial";g.fillText("🥫",190,1040)}
 }
 function caption(s,progress){
-  const lang=$("lang").value,text=translate(s.text,lang).replace(/[.!?]+$/,"");
+  const lang=$("lang").value,text=sceneText(s,lang).replace(/[.!?]+$/,"");
   const words=text.split(/\s+/),active=Math.min(words.length-1,Math.floor(progress*words.length));
   g.textAlign="center";let lines=[],line="";
   words.forEach((w,i)=>{if((line+" "+w).length>24){lines.push(line);line=w}else line=line?line+" "+w:w});if(line)lines.push(line);
   lines.slice(0,3).forEach((ln,li)=>{
     const ws=ln.split(" ");let total=ws.join(" ").length,start=words.slice(0,words.indexOf(ws[0])).length;
-    g.font="1000 46px Arial";let x=360-g.measureText(ln.toUpperCase()).width/2;
+    g.font="1000 38px Arial";let x=360-g.measureText(ln.toUpperCase()).width/2;
     ws.forEach((w,wi)=>{const idx=words.findIndex((z,zi)=>zi>=li*6&&z===w);g.fillStyle=(start+wi===active||/never|alone|died|last|hindi|mag-isa/i.test(w))?"#facc15":"#fff";g.strokeStyle="#000";g.lineWidth=8;const ww=g.measureText(w.toUpperCase()+" ").width;g.strokeText(w.toUpperCase(),x+ww/2,1085+li*54);g.fillText(w.toUpperCase(),x+ww/2,1085+li*54);x+=ww});
   });
 }
@@ -221,15 +249,19 @@ function piano(freq,when=0,vol=.12){const ctx=ensureAudio(),o=ctx.createOscillat
 function startMusic(){stopMusic();const notes=[261.6,329.6,392,329.6,220,261.6,329.6,196];let i=0;const tick=()=>{piano(notes[i%notes.length],0,.07);piano(notes[i%notes.length]/2,0,.045);i++};tick();musicTimer=setInterval(tick,1150)}
 function stopMusic(){clearInterval(musicTimer)}
 function sfx(kind){const ctx=ensureAudio();if(kind==="rain"||kind==="sea"){const b=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*.035;const src=ctx.createBufferSource(),f=ctx.createBiquadFilter();src.buffer=b;f.type="lowpass";f.frequency.value=kind==="sea"?500:1800;src.connect(f).connect(ctx.destination);src.start()}else piano(kind==="coins"?1568:kind==="drop"?880:523,0,.05)}
+if("speechSynthesis" in window){speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices()}
 function speakScene(s){
-  speechSynthesis.cancel();const lang=$("lang").value,text=translate(s.text,lang);
+  if(!("speechSynthesis" in window)){$("status").innerHTML="<small>Walay narrator voice ani nga browser, sulayi Chrome.</small>";return}
+  speechSynthesis.cancel();const lang=$("lang").value,text=sceneText(s,lang);
   const u=new SpeechSynthesisUtterance(text.replace(/\b(never|alone|died|last)\b/gi,"... $1 ..."));
   u.lang=lang==="tl"?"fil-PH":"en-US";u.rate=.82;
   let mode=$("voice").value;if(mode==="auto")mode=(s.char==="dog"||s.char.startsWith("grand"))?"old":(s.char==="mother"||s.char==="girl")?"woman":"young";
   u.pitch=mode==="old"?.65:mode==="woman"?.95:.8;
-  const voices=speechSynthesis.getVoices().filter(v=>lang==="tl"?/fil|tagalog|philippines/i.test(v.lang+v.name):/^en/i.test(v.lang));
-  const pick=voices.find(v=>mode==="woman"?/female|zira|samantha|aria/i.test(v.name):/male|david|daniel|christopher/i.test(v.name))||voices[0];
-  if(pick)u.voice=pick;speechSynthesis.speak(u);
+  const all=speechSynthesis.getVoices();
+  const voices=all.filter(v=>lang==="tl"?/fil|tagalog|philippines|^tl/i.test(v.lang+v.name):/^en/i.test(v.lang));
+  const pick=voices.find(v=>mode==="woman"?/female|zira|samantha|aria/i.test(v.name):/male|david|daniel|christopher/i.test(v.name))||voices[0]||all[0];
+  if(pick)u.voice=pick;u.volume=1;
+  setTimeout(()=>speechSynthesis.speak(u),120);
 }
 async function playAll(exporting=false){
   if(!scenes.length){alert("Generate scenes first");return}

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sad Animation Bot v7</title>
+<title>Sad Animation Bot v9</title>
 <style>
 *{box-sizing:border-box;font-family:Inter,system-ui,Arial}body{margin:0;background:#0b0618;color:#fff}
 header{padding:16px 20px;background:linear-gradient(90deg,#312e81,#7c3aed,#db2777)}h1{margin:0;font-size:23px}
@@ -12,24 +12,23 @@ button{width:100%;padding:12px;margin-top:9px;border:0;border-radius:12px;font-w
 button.alt{background:#312e81}canvas{width:100%;max-width:380px;aspect-ratio:9/16;background:#111;border-radius:18px;display:block;margin:auto}
 .scene{border:1px solid #ffffff22;border-radius:12px;padding:10px;margin:8px 0;font-size:13px}.scene b{color:#facc15}small{color:#cbd5e1}
 </style><script src="https://js.puter.com/v2/"></script></head><body>
-<header><h1>😭 Sad Animation Bot v7</h1><small>Paste script → summarize → detect → animation → English / Tagalog narrator</small></header>
+<header><h1>😭 Sad Animation Bot v9</h1><small>Paste script → summarize → detect → animation → copy captions for CapCut</small></header>
 <main>
 <section class="card"><h3>1. Paste sad story script</h3>
 <textarea id="script" placeholder="Paste English, Tagalog, or Bisaya sad story here..."></textarea>
 <button class="alt" id="sample">Use sample story</button>
 <label>Length</label><select id="mins"><option value="1">1 minute</option><option value="2">2 minutes</option><option value="3">3 minutes</option></select>
-<label>Narrator language</label><select id="lang"><option value="en">English narrator</option><option value="tl">Tagalog narrator</option></select>
-<label>Narrator voice</label><select id="voice"><option value="auto">Auto-match story</option><option value="old">Old man</option><option value="woman">Soft woman</option><option value="young">Young man</option></select>
+<label>Caption language</label><select id="lang"><option value="en">English captions</option><option value="tl">Tagalog captions</option></select>
+
 <button id="gen">✨ Summarize & Generate Scenes</button>
 <p id="status"><small>Waiting for script…</small></p></section>
 
 <section class="card"><h3>2. Animation 9:16</h3>
 <canvas id="cv" width="720" height="1280"></canvas>
-<button id="voiceTest" class="alt">🔊 Test narrator voice</button>
-<button id="play">▶ Play with narrator + music</button>
+<button id="play">▶ Play preview + music</button>
 <button id="stop" class="alt">Stop</button>
 <button id="exportBtn">⬇ Export video (real-time recording)</button>
-<p><small>Browser narrator may not be captured in export. Captions + music are included. Export takes as long as the video.</small></p>
+<p><small>Walay narrator sa bot. Export animation, dayon CapCut libre Tagalog/English voice. Copy captions ubos.</small></p>
 <div id="post"></div></section>
 
 <section class="card"><h3>3. Detected scenes</h3><div id="scenes"><small>No scenes yet.</small></div></section>
@@ -72,7 +71,8 @@ const EMO_WORDS=/died|namatay|patay|never|alone|usa ra|nag-iisa|last|katapusan|h
 function detect(text,prev){
   const s={text:text.trim(),char:prev?.mainChar||"girl",mainChar:prev?.mainChar||null,place:"house",action:"look",emotion:2,fx:"",prop:"",cloth:"normal",color:prev?.color||null};
   let foundChar=null,foundPlace=null; s.chars=[];
-  for(const [re,k,v] of DICT) if(re.test(text)){ if(k==="char"){if(!foundChar)foundChar=v; if(!s.chars.includes(v))s.chars.push(v);} else if(k==="place"&&!foundPlace)foundPlace=v; else if(k!=="char"&&k!=="place")s[k]=v; }
+  const presentText=text.replace(/\b(mother|father|mama|papa|nanay|tatay|grandmother|grandfather|lola|lolo)('s|’s)\b/gi,"");
+  for(const [re,k,v] of DICT) if((k==="char"?re.test(presentText):re.test(text))){ if(k==="char"){if(!foundChar)foundChar=v; if(!s.chars.includes(v))s.chars.push(v);} else if(k==="place"&&!foundPlace)foundPlace=v; else if(k!=="char"&&k!=="place")s[k]=v; }
   // detailed movement sequence: every verb in order
   s.moves=[];
   const moveDict=[[/wait|hulat|hintay/i,"wait"],[/cry|hilak|umiyak|luha/i,"cry"],[/hug|gakos|yakap/i,"hug"],[/walk|lakaw|naglakad|left|umalis/i,"walk"],[/run|dagan|tumakbo/i,"run"],[/sit|lingkod|umupo/i,"sit"],[/pray|ampo|nagdasal/i,"pray"],[/wave|kumaway/i,"wave"],[/count|ihap|binilang/i,"count"],[/talk|said|istorya|sinabi|whisper/i,"talk"],[/angry|shout|masuko|sumigaw/i,"angry"],[/beg|pulubi|namamalimos/i,"beg"],[/laugh|katawa|tumawa|smile|ngumiti/i,"laugh"],[/give|hatag|binigyan|gave/i,"give"],[/look|tan-aw|tumingin|watch/i,"look"],[/sleep|tulog|natulog/i,"sleep"],[/fall|nahulog|nadapa/i,"fall"],[/hold|kupot|hawak/i,"hold"]];
@@ -155,15 +155,25 @@ $("gen").onclick=()=>{
   scenes=lines.map((line,i)=>{const s=detect(line,prev);prev=s;s.dur=i===0?4:(s.emotion>=5?9:7);return s});
   renderList(); drawScene(scenes[0],0);
   $("status").innerHTML=`<small>${scenes.length} scenes generated. Check detection, then Play.</small>`;
-  $("post").innerHTML=`<p><b>Hook:</b> ${scenes[0]?.text||""}</p><small>#sadstory #animation #emotional #fyp #shorts</small>`;
+  $("post").innerHTML=`<p><b>Hook:</b> ${scenes[0]?.text||""}</p><small>#sadstory #animation #emotional #fyp #shorts</small>
+  <button onclick="copyCaptions('en')">📋 Copy ALL English captions</button>
+  <button onclick="copyCaptions('tl')">📋 Copy ALL Tagalog captions</button>
+  <textarea id="capList" style="height:180px;margin-top:9px">${scenes.map((x,i)=>`Scene ${i+1} (${x.dur}s)\nEN: ${sceneText(x,'en')}\nTL: ${sceneText(x,'tl')}`).join("\n\n")}</textarea>`;
 };
 function renderList(){
   $("scenes").innerHTML=scenes.map((s,i)=>`<div class="scene"><b>#${i+1}</b> ${s.text}<br>
   <small>Cast: ${(s.chars||[s.char]).map(c=>CHAR[c].label).join(" + ")} • ${s.place} • moves: ${(s.moves||[s.action]).join(" → ")} • emotion ${s.emotion}/5 ${s.cloth!=="normal"?"• "+s.cloth:""} ${s.prop?"• "+s.prop:""} ${s.fx?"• "+s.fx:""}</small>
+  <br><button class="alt" onclick="copyOne(${i},'en')">Copy EN</button><button class="alt" onclick="copyOne(${i},'tl')">Copy TL</button>
   <select onchange="fixScene(${i},'char',this.value)">${Object.keys(CHAR).map(k=>`<option ${k===s.char?"selected":""}>${k}</option>`).join("")}</select>
   <select onchange="fixScene(${i},'place',this.value)">${PLACES.map(k=>`<option ${k===s.place?"selected":""}>${k}</option>`).join("")}</select>
   <select onchange="fixScene(${i},'action',this.value)">${ACTIONS.map(k=>`<option ${k===s.action?"selected":""}>${k}</option>`).join("")}</select></div>`).join("");
 }
+window.copyCaptions=async lang=>{
+  const txt=scenes.map((x,i)=>sceneText(x,lang)).join("\n");
+  try{await navigator.clipboard.writeText(txt);$("status").innerHTML=`<small>Copied ${scenes.length} ${lang==="tl"?"Tagalog":"English"} captions. Paste sa CapCut kada scene.</small>`}
+  catch(e){const ta=$("capList");ta.value=txt;ta.select();document.execCommand("copy")}
+};
+window.copyOne=async(i,lang)=>{try{await navigator.clipboard.writeText(sceneText(scenes[i],lang))}catch(e){}};
 window.fixScene=(i,k,v)=>{scenes[i][k]=v;drawScene(scenes[i],0)};
 
 // ---------- Drawing generalized animation ----------
@@ -185,7 +195,7 @@ function bg(s,t){
 function character(s,t,overrideChar=null,offsetX=0,flip=1,scaleMul=1){
   const _origChar=s.char; if(overrideChar)s={...s,char:overrideChar};
   const c=CHAR[s.char],bob=Math.sin(t*2)*6,walk=s.action==="walk"||s.action==="run"?Math.sin(t*(s.action==="run"?10:5))*18:0;
-  const x=360+offsetX+walk*(offsetX?0.35:1),y=820+bob,scale=(c.type==="child"?.78:c.type==="old"?.92:1)*scaleMul;
+  const x=360+offsetX+walk*(offsetX?0.35:1),y=820+bob,scale=(c.type==="child"?.68:c.type==="old"?.95:1.08)*scaleMul;
   g.save();g.translate(x,y);g.scale(scale*flip,scale);
   if(c.type==="dog"||c.type==="cat"){
     g.fillStyle=c.skin;g.beginPath();g.ellipse(0,40,120,72,0,0,7);g.fill();
@@ -196,7 +206,7 @@ function character(s,t,overrideChar=null,offsetX=0,flip=1,scaleMul=1){
     g.fillStyle="#111";g.beginPath();g.arc(126,-38,9,0,7);g.fill();g.beginPath();g.arc(163,-18,11,0,7);g.fill();
     if(s.emotion>=4){g.fillStyle="#7dd3fc";g.beginPath();g.ellipse(126,-5+((t*70)%55),7,13,0,0,7);g.fill()}
   }else{
-    const dress=s.cloth==="pulubi"?"#78716c":s.cloth==="funeral"?"#111827":s.cloth==="uniform"?"#f8fafc":(s.color||c.dress);
+    const dress=s.cloth==="pulubi"&&s.char==="girl"?"#78716c":s.cloth==="funeral"?"#111827":s.cloth==="uniform"&&s.char==="girl"?"#f8fafc":(s.char==="girl"?(s.color||c.dress):c.dress);
     const bow=s.emotion>=3?26:0;
     g.strokeStyle="#111";g.lineWidth=20;g.lineCap="round";
     const leg=s.action==="walk"||s.action==="run"?Math.sin(t*7)*42:18;
@@ -217,8 +227,10 @@ function character(s,t,overrideChar=null,offsetX=0,flip=1,scaleMul=1){
     // head, locked consistency
     g.fillStyle=c.skin;g.beginPath();g.arc(0,-142+bow,76,0,7);g.fill();
     g.fillStyle=c.hair;g.beginPath();g.arc(0,-166+bow,78,Math.PI,0);g.fill();
-    if(s.char==="girl"||s.char==="mother"){g.fillRect(-82,-170+bow,28,150);g.fillRect(54,-170+bow,28,150)}
-    if(s.char==="grandmother"){g.beginPath();g.arc(0,-226+bow,30,0,7);g.fill()}
+    if(s.char==="girl"){g.fillRect(-82,-170+bow,26,135);g.fillRect(56,-170+bow,26,135);g.fillStyle="#dc2626";g.beginPath();g.arc(48,-214+bow,16,0,7);g.fill()} // girl: long hair + red ribbon
+    if(s.char==="mother"){g.fillStyle=c.hair;g.beginPath();g.arc(0,-228+bow,30,0,7);g.fill();g.fillRect(-80,-168+bow,22,72);g.fillRect(58,-168+bow,22,72)} // mother: bun, shorter hair
+    if(s.char==="grandmother"){g.fillStyle="#e5e7eb";g.beginPath();g.arc(0,-226+bow,30,0,7);g.fill();g.strokeStyle="#92400e";g.lineWidth=9;g.beginPath();g.moveTo(96,30);g.lineTo(112,232);g.stroke()} // lola: grey bun + cane
+    if(s.char==="father"){g.fillStyle=c.hair;g.fillRect(-76,-196+bow,152,26)}
     if(s.char==="grandfather"){g.fillStyle="#e5e7eb";g.beginPath();g.ellipse(0,-82+bow,42,48,0,0,7);g.fill()}
     // eyes / brows / mouth by emotion
     g.fillStyle="#111";g.beginPath();g.arc(-27,-140+bow,8,0,7);g.arc(27,-140+bow,8,0,7);g.fill();
@@ -289,18 +301,13 @@ async function playAll(exporting=false){
   if(!scenes.length){alert("Generate scenes first");return}
   playing=true;startMusic();const total=scenes.reduce((a,s)=>a+s.dur,0);startAt=performance.now();
   for(const s of scenes){
-    if(!playing)break;speakScene(s);
+    if(!playing)break;
     if(s.fx==="rain")sfx("rain");if(s.place==="sea"||s.place==="river")sfx("sea");if(s.prop==="coins")sfx("coins");if(s.emotion>=4)sfx("drop");
     const t0=performance.now();
     await new Promise(res=>{const frame=now=>{if(!playing)return res();const el=(now-t0)/1000;drawScene(s,now/1000,Math.min(1,el/s.dur));if(el<s.dur)raf=requestAnimationFrame(frame);else res()};raf=requestAnimationFrame(frame)});
   }
   playing=false;stopMusic();if(narratorAudio)narratorAudio.pause();
 }
-$("voiceTest").onclick=()=>{
-  const lang=$("lang").value;
-  speakScene({text:lang==="tl"?"":"She waited at the door every day.",char:"girl",place:"door",action:"wait",emotion:3,prop:"",cloth:"normal"});
-  if(lang==="tl")$("status").innerHTML="<small>Testing Tagalog online narrator…</small>";
-};
 $("play").onclick=()=>playAll(false);
 $("stop").onclick=()=>{playing=false;cancelAnimationFrame(raf);stopMusic();if(narratorAudio)narratorAudio.pause()};
 $("exportBtn").onclick=async()=>{

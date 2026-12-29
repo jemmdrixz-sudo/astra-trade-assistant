@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sad Animation Bot v5</title>
+<title>Sad Animation Bot v7</title>
 <style>
 *{box-sizing:border-box;font-family:Inter,system-ui,Arial}body{margin:0;background:#0b0618;color:#fff}
 header{padding:16px 20px;background:linear-gradient(90deg,#312e81,#7c3aed,#db2777)}h1{margin:0;font-size:23px}
@@ -12,7 +12,7 @@ button{width:100%;padding:12px;margin-top:9px;border:0;border-radius:12px;font-w
 button.alt{background:#312e81}canvas{width:100%;max-width:380px;aspect-ratio:9/16;background:#111;border-radius:18px;display:block;margin:auto}
 .scene{border:1px solid #ffffff22;border-radius:12px;padding:10px;margin:8px 0;font-size:13px}.scene b{color:#facc15}small{color:#cbd5e1}
 </style><script src="https://js.puter.com/v2/"></script></head><body>
-<header><h1>😭 Sad Animation Bot v5</h1><small>Paste script → summarize → detect → animation → English / Tagalog narrator</small></header>
+<header><h1>😭 Sad Animation Bot v7</h1><small>Paste script → summarize → detect → animation → English / Tagalog narrator</small></header>
 <main>
 <section class="card"><h3>1. Paste sad story script</h3>
 <textarea id="script" placeholder="Paste English, Tagalog, or Bisaya sad story here..."></textarea>
@@ -71,12 +71,20 @@ const DICT=[
 const EMO_WORDS=/died|namatay|patay|never|alone|usa ra|nag-iisa|last|katapusan|huli|goodbye|paalam|cry|hilak|umiyak|wait|hulat|hintay|mother|mama|nanay|pulubi|beggar|walay kwarta|no money|walang pera|hospital|letter|sulatsulat|liham/gi;
 function detect(text,prev){
   const s={text:text.trim(),char:prev?.mainChar||"girl",mainChar:prev?.mainChar||null,place:"house",action:"look",emotion:2,fx:"",prop:"",cloth:"normal",color:prev?.color||null};
-  let foundChar=null,foundPlace=null;
-  for(const [re,k,v] of DICT) if(re.test(text)){ if(k==="char"&&!foundChar)foundChar=v; else if(k==="place"&&!foundPlace)foundPlace=v; else if(k!=="char"&&k!=="place")s[k]=v; }
+  let foundChar=null,foundPlace=null; s.chars=[];
+  for(const [re,k,v] of DICT) if(re.test(text)){ if(k==="char"){if(!foundChar)foundChar=v; if(!s.chars.includes(v))s.chars.push(v);} else if(k==="place"&&!foundPlace)foundPlace=v; else if(k!=="char"&&k!=="place")s[k]=v; }
+  // detailed movement sequence: every verb in order
+  s.moves=[];
+  const moveDict=[[/wait|hulat|hintay/i,"wait"],[/cry|hilak|umiyak|luha/i,"cry"],[/hug|gakos|yakap/i,"hug"],[/walk|lakaw|naglakad|left|umalis/i,"walk"],[/run|dagan|tumakbo/i,"run"],[/sit|lingkod|umupo/i,"sit"],[/pray|ampo|nagdasal/i,"pray"],[/wave|kumaway/i,"wave"],[/count|ihap|binilang/i,"count"],[/talk|said|istorya|sinabi|whisper/i,"talk"],[/angry|shout|masuko|sumigaw/i,"angry"],[/beg|pulubi|namamalimos/i,"beg"],[/laugh|katawa|tumawa|smile|ngumiti/i,"laugh"],[/give|hatag|binigyan|gave/i,"give"],[/look|tan-aw|tumingin|watch/i,"look"],[/sleep|tulog|natulog/i,"sleep"],[/fall|nahulog|nadapa/i,"fall"],[/hold|kupot|hawak/i,"hold"]];
+  moveDict.forEach(([re,m])=>{const idx=text.search(re);if(idx>=0)s.moves.push({m,idx})});
+  s.moves.sort((a,b)=>a.idx-b.idx); s.moves=s.moves.map(x=>x.m);
+  if(s.moves.length)s.action=s.moves[0];
   if(foundChar){s.char=foundChar; if(!s.mainChar && (foundChar==="girl"||foundChar==="boy"||foundChar==="dog"))s.mainChar=foundChar;}
   if(!s.mainChar)s.mainChar=s.char;
   // Pronoun sentences return to main character, not last mentioned mother/father
   if(!foundChar || /\b(she|he|siya)\b[^.]*\b(mother|father|mama|papa|nanay|tatay)\b/i.test(text) || /^\s*(she|he|siya|it)\b/i.test(text)) s.char=s.mainChar;
+  if(!s.chars.length)s.chars=[s.char];
+  if(!s.chars.includes(s.char))s.chars.unshift(s.char);
   if(foundPlace)s.place=foundPlace;
   else if(/night|gabii|gabi|teddy|letter|sulatsulat|liham/i.test(text))s.place="room";
   else if(/coins|kwarta|pera|food|pagkaon|pagkain/i.test(text))s.place="house";
@@ -151,7 +159,7 @@ $("gen").onclick=()=>{
 };
 function renderList(){
   $("scenes").innerHTML=scenes.map((s,i)=>`<div class="scene"><b>#${i+1}</b> ${s.text}<br>
-  <small>${CHAR[s.char].label} • ${s.place} • ${s.action} • emotion ${s.emotion}/5 ${s.cloth!=="normal"?"• "+s.cloth:""} ${s.prop?"• "+s.prop:""} ${s.fx?"• "+s.fx:""}</small>
+  <small>Cast: ${(s.chars||[s.char]).map(c=>CHAR[c].label).join(" + ")} • ${s.place} • moves: ${(s.moves||[s.action]).join(" → ")} • emotion ${s.emotion}/5 ${s.cloth!=="normal"?"• "+s.cloth:""} ${s.prop?"• "+s.prop:""} ${s.fx?"• "+s.fx:""}</small>
   <select onchange="fixScene(${i},'char',this.value)">${Object.keys(CHAR).map(k=>`<option ${k===s.char?"selected":""}>${k}</option>`).join("")}</select>
   <select onchange="fixScene(${i},'place',this.value)">${PLACES.map(k=>`<option ${k===s.place?"selected":""}>${k}</option>`).join("")}</select>
   <select onchange="fixScene(${i},'action',this.value)">${ACTIONS.map(k=>`<option ${k===s.action?"selected":""}>${k}</option>`).join("")}</select></div>`).join("");
@@ -174,10 +182,11 @@ function bg(s,t){
   // falling leaves / dust
   g.fillStyle="#ffffff88";for(let i=0;i<24;i++){const x=(i*97+Math.sin(t+i)*30)%720,y=(i*61+t*45)%1100;g.beginPath();g.arc(x,y,4,0,7);g.fill()}
 }
-function character(s,t){
+function character(s,t,overrideChar=null,offsetX=0,flip=1,scaleMul=1){
+  const _origChar=s.char; if(overrideChar)s={...s,char:overrideChar};
   const c=CHAR[s.char],bob=Math.sin(t*2)*6,walk=s.action==="walk"||s.action==="run"?Math.sin(t*(s.action==="run"?10:5))*18:0;
-  const x=360+walk,y=820+bob,scale=c.type==="child"?.78:c.type==="old"?.92:1;
-  g.save();g.translate(x,y);g.scale(scale,scale);
+  const x=360+offsetX+walk*(offsetX?0.35:1),y=820+bob,scale=(c.type==="child"?.78:c.type==="old"?.92:1)*scaleMul;
+  g.save();g.translate(x,y);g.scale(scale*flip,scale);
   if(c.type==="dog"||c.type==="cat"){
     g.fillStyle=c.skin;g.beginPath();g.ellipse(0,40,120,72,0,0,7);g.fill();
     g.beginPath();g.arc(105,-25,62,0,7);g.fill();
@@ -201,6 +210,9 @@ function character(s,t){
     if(s.action==="hug"){ax=-38;ay=18;bx=38;by=18} if(s.action==="pray"||s.action==="beg"){ax=-14;ay=12;bx=14;by=12}
     if(s.action==="wave"){bx=118;by=-112+Math.sin(t*7)*18} if(s.action==="angry"){bx=122;by=-28}
     if(s.action==="count"){ax=-42;ay=72;bx=42;by=72}
+    if(s.action==="give"||s.action==="hold"){bx=128;by=8+Math.sin(t*3)*8}
+    if(s.action==="fall"){g.rotate(.35)}
+    if(s.action==="talk"){ax=-92;ay=8+Math.sin(t*6)*16;bx=92;by=8+Math.cos(t*6)*16}
     g.beginPath();g.moveTo(-48,-38+bow);g.lineTo(ax,ay);g.moveTo(48,-38+bow);g.lineTo(bx,by);g.stroke();
     // head, locked consistency
     g.fillStyle=c.skin;g.beginPath();g.arc(0,-142+bow,76,0,7);g.fill();
@@ -239,7 +251,16 @@ function caption(s,progress){
 function drawScene(s,t,progress=0){
   if(!s){g.fillStyle="#1e1b4b";g.fillRect(0,0,720,1280);g.fillStyle="#fff";g.font="900 42px Arial";g.textAlign="center";g.fillText("Paste a sad story",360,620);return}
   const zoom=1+progress*.08;g.save();g.translate(360,640);g.scale(zoom,zoom);g.translate(-360,-640);
-  bg(s,t);character(s,t);g.restore();
+  bg(s,t);
+  const cast=(s.chars&&s.chars.length?s.chars:[s.char]);
+  const moveIdx=s.moves&&s.moves.length?Math.min(s.moves.length-1,Math.floor(progress*s.moves.length)):0;
+  const sceneNow={...s,action:s.moves?.[moveIdx]||s.action};
+  cast.forEach((ch,i)=>{
+    const n=cast.length,off=n===1?0:(i-(n-1)/2)*235;
+    const flip=n>1&&i>0?-1:1;
+    character(sceneNow,t,ch,off,flip,n>2?.82:1);
+  });
+  g.restore();
   if(s.emotion>=5){g.fillStyle="rgba(0,0,0,.18)";g.fillRect(0,0,720,1280)}
   caption(s,progress);
 }
@@ -286,9 +307,13 @@ $("exportBtn").onclick=async()=>{
   if(!scenes.length){alert("Generate scenes first");return}
   const stream=cv.captureStream(30);
   try{const ctx=ensureAudio(),dest=ctx.createMediaStreamDestination();window._dest=dest;stream.addTrack(dest.stream.getAudioTracks()[0])}catch(e){}
-  const rec=new MediaRecorder(stream,{mimeType:MediaRecorder.isTypeSupported("video/webm;codecs=vp9")?"video/webm;codecs=vp9":"video/webm"});
-  const chunks=[];rec.ondataavailable=e=>chunks.push(e.data);
-  rec.onstop=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(chunks,{type:"video/webm"}));a.download="sad-animation-"+$("lang").value+".webm";a.click()};
+  const types=["video/mp4;codecs=avc1.42E01E,mp4a.40.2","video/mp4","video/webm;codecs=vp8","video/webm"];
+  const mime=types.find(t=>MediaRecorder.isTypeSupported(t))||"";
+  const ext=mime.includes("mp4")?"mp4":"webm";
+  $("status").innerHTML=`<small>Rendering ${ext.toUpperCase()}… ayaw sirad-i tab, hulata mahuman tibuok video.</small>`;
+  const rec=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:8000000}:undefined);
+  const chunks=[];rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+  rec.onstop=()=>{const blob=new Blob(chunks,{type:mime||"video/webm"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="sad-animation-"+$("lang").value+"."+ext;a.click();$("status").innerHTML=`<small>Render done: ${ext.toUpperCase()} ${(blob.size/1048576).toFixed(1)} MB. Import sa CapCut.</small>`};
   rec.start();await playAll(true);rec.stop();
 };
 </script></body></html>

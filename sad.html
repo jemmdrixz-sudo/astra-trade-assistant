@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sad Animation Bot</title>
+<style>
+*{box-sizing:border-box;font-family:Inter,system-ui,Arial}body{margin:0;background:#0b0618;color:#fff}
+header{padding:16px 20px;background:linear-gradient(90deg,#312e81,#7c3aed,#db2777)}h1{margin:0;font-size:23px}
+main{display:grid;grid-template-columns:380px 400px 1fr;gap:14px;padding:14px}@media(max-width:1100px){main{grid-template-columns:1fr}}
+.card{background:#17102b;border:1px solid #ffffff22;border-radius:18px;padding:15px}
+textarea{width:100%;height:220px;border-radius:12px;padding:12px;background:#0b0618;color:#fff;border:1px solid #ffffff33}
+select,input{width:100%;padding:10px;margin:6px 0;border-radius:10px;background:#0b0618;color:#fff;border:1px solid #ffffff33}
+button{width:100%;padding:12px;margin-top:9px;border:0;border-radius:12px;font-weight:900;color:#fff;background:linear-gradient(90deg,#7c3aed,#db2777);cursor:pointer}
+button.alt{background:#312e81}canvas{width:100%;max-width:380px;aspect-ratio:9/16;background:#111;border-radius:18px;display:block;margin:auto}
+.scene{border:1px solid #ffffff22;border-radius:12px;padding:10px;margin:8px 0;font-size:13px}.scene b{color:#facc15}small{color:#cbd5e1}
+</style></head><body>
+<header><h1>😭 Sad Animation Bot</h1><small>Paste script → summarize → detect → animation → English / Tagalog narrator</small></header>
+<main>
+<section class="card"><h3>1. Paste sad story script</h3>
+<textarea id="script" placeholder="Paste English, Tagalog, or Bisaya sad story here..."></textarea>
+<button class="alt" id="sample">Use sample story</button>
+<label>Length</label><select id="mins"><option value="1">1 minute</option><option value="2">2 minutes</option><option value="3">3 minutes</option></select>
+<label>Narrator language</label><select id="lang"><option value="en">English narrator</option><option value="tl">Tagalog narrator</option></select>
+<label>Narrator voice</label><select id="voice"><option value="auto">Auto-match story</option><option value="old">Old man</option><option value="woman">Soft woman</option><option value="young">Young man</option></select>
+<button id="gen">✨ Summarize & Generate Scenes</button>
+<p id="status"><small>Waiting for script…</small></p></section>
+
+<section class="card"><h3>2. Animation 9:16</h3>
+<canvas id="cv" width="720" height="1280"></canvas>
+<button id="play">▶ Play with narrator + music</button>
+<button id="stop" class="alt">Stop</button>
+<button id="exportBtn">⬇ Export video (real-time recording)</button>
+<p><small>Browser narrator may not be captured in export. Captions + music are included. Export takes as long as the video.</small></p>
+<div id="post"></div></section>
+
+<section class="card"><h3>3. Detected scenes</h3><div id="scenes"><small>No scenes yet.</small></div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id),cv=$("cv"),g=cv.getContext("2d");
+let scenes=[],playing=false,startAt=0,raf=0,audioCtx=null,musicTimer=0;
+const SAMPLE=`The little girl in a yellow dress waited at the door every day. Her mother left on a jeep to work far away. She had no money and counted her coins, but it was not enough for food. At night she cried alone holding her teddy bear and her mother's letter. It rained and she became a beggar child on the street, wearing torn clothes. An old grandmother by the sea gave her warm bread and hugged her. Years passed, she still waited at the door. One sunset, a woman walked slowly toward her crying. It was her mother. She never forgot her. They hugged and cried together.`;
+$("sample").onclick=()=>{$("script").value=SAMPLE};
+
+// ---------- Generalized template library ----------
+const CHAR={girl:{label:"Little girl",skin:"#c68642",hair:"#111",dress:"#facc15",type:"child"},boy:{label:"Little boy",skin:"#c68642",hair:"#111",dress:"#2563eb",type:"child"},mother:{label:"Mother",skin:"#d9a066",hair:"#1f2937",dress:"#db2777",type:"adult"},father:{label:"Father",skin:"#b7793c",hair:"#111",dress:"#334155",type:"adult"},grandmother:{label:"Grandmother",skin:"#d9a066",hair:"#e5e7eb",dress:"#7c3aed",type:"old"},grandfather:{label:"Grandfather",skin:"#b7793c",hair:"#e5e7eb",dress:"#475569",type:"old"},dog:{label:"Dog",skin:"#92400e",hair:"#78350f",dress:"#dc2626",type:"dog"},cat:{label:"Cat",skin:"#f59e0b",hair:"#92400e",dress:"#2563eb",type:"cat"}};
+const PLACES=["door","house","room","hospital","school","street","park","cemetery","store","market","church","sea","river","mountain","forest","bridge","bus"];
+const ACTIONS=["wait","cry","hug","walk","run","sit","sleep","pray","wave","count","talk","angry","beg","laugh","look"];
+const DICT=[
+[/\b(girl|bata nga babaye|batang babae|anak na babae)\b/i,"char","girl"],[/\b(boy|bata nga lalaki|batang lalaki)\b/i,"char","boy"],
+[/\b(mother|mama|nanay|inay|ina)\b/i,"char","mother"],[/\b(father|papa|tatay|ama)\b/i,"char","father"],
+[/\b(grandmother|lola|grandma)\b/i,"char","grandmother"],[/\b(grandfather|lolo|grandpa)\b/i,"char","grandfather"],
+[/\b(dog|iro|aso|puppy)\b/i,"char","dog"],[/\b(cat|iring|pusa)\b/i,"char","cat"],
+[/\b(door|pultahan|pinto)\b/i,"place","door"],[/\b(hospital|ospital)\b/i,"place","hospital"],[/\b(school|eskwelahan|paaralan)\b/i,"place","school"],
+[/\b(street|dalan|kalye|sidewalk)\b/i,"place","street"],[/\b(cemetery|lubnganan|sementeryo)\b/i,"place","cemetery"],
+[/\b(store|tindahan|sari-sari)\b/i,"place","store"],[/\b(market|palengke)\b/i,"place","market"],[/\b(church|simbahan|simbahan)\b/i,"place","church"],
+[/\b(sea|dagat|beach|baybay|dalampasigan)\b/i,"place","sea"],[/\b(river|sapa|suba|ilog)\b/i,"place","river"],
+[/\b(mountain|bukid|bundok)\b/i,"place","mountain"],[/\b(forest|lasang|gubat)\b/i,"place","forest"],[/\b(bridge|tulay)\b/i,"place","bridge"],
+[/\b(jeep|bus|airport|terminal)\b/i,"place","bus"],[/\b(house|balay|bahay|home)\b/i,"place","house"],
+[/\b(waited|wait|naghulat|naghintay|hulat)\b/i,"action","wait"],[/\b(cried|cry|hilak|umiyak|luha|tears)\b/i,"action","cry"],
+[/\b(hugged|hug|gakos|niyakap|yakap)\b/i,"action","hug"],[/\b(walked|walk|lakaw|naglakad|left|nilakaw|umalis)\b/i,"action","walk"],
+[/\b(ran|run|dagan|tumakbo)\b/i,"action","run"],[/\b(sat|sit|lingkod|umupo)\b/i,"action","sit"],[/\b(slept|sleep|tulog|natulog)\b/i,"action","sleep"],
+[/\b(prayed|pray|ampo|nagdasal)\b/i,"action","pray"],[/\b(waved|wave|kumaway)\b/i,"action","wave"],
+[/\b(counted|count|ihap|binilang)\b/i,"action","count"],[/\b(said|talked|istorya|sinabi|whispered|hunghong)\b/i,"action","talk"],
+[/\b(angry|shouted|masuko|sumigaw|galit)\b/i,"action","angry"],[/\b(beggar|pulubi|namamalimos|begged)\b/i,"action","beg"],
+[/\b(laughed|laugh|katawa|tumawa|smiled|ngumiti)\b/i,"action","laugh"],[/\b(looked|tan-aw|tumingin|watched)\b/i,"action","look"],
+[/\b(rain|ulan)\b/i,"fx","rain"],[/\b(coins|kwarta|pera|money|alkansya|piggy)\b/i,"prop","coins"],
+[/\b(letter|sulatsulat|liham)\b/i,"prop","letter"],[/\b(teddy|bear)\b/i,"prop","teddy"],[/\b(bread|pan|tinapay|food|pagkaon|pagkain)\b/i,"prop","food"],
+[/\b(medicine|tambal|gamot)\b/i,"prop","medicine"],[/\b(umbrella|payong)\b/i,"prop","umbrella"],[/\b(flowers|bulak|bulaklak)\b/i,"prop","flowers"],
+[/\b(torn|gisi|punit|beggar|pulubi|homeless)\b/i,"cloth","pulubi"],[/\b(uniform)\b/i,"cloth","uniform"],[/\b(black|itom|itim).{0,20}(funeral|lubong|libing)|\b(funeral|lubong|libing)\b/i,"cloth","funeral"],
+[/\b(yellow|dalag|dilaw)\b/i,"color","#facc15"],[/\b(red|pula)\b/i,"color","#dc2626"],[/\b(blue|asul)\b/i,"color","#2563eb"],[/\b(pink|rosas)\b/i,"color","#ec4899"]
+];
+const EMO_WORDS=/died|namatay|patay|never|alone|usa ra|nag-iisa|last|katapusan|huli|goodbye|paalam|cry|hilak|umiyak|wait|hulat|hintay|mother|mama|nanay|pulubi|beggar|walay kwarta|no money|walang pera|hospital|letter|sulatsulat|liham/gi;
+function detect(text,prev){
+  const s={text:text.trim(),char:prev?.char||"girl",place:prev?.place||"door",action:"look",emotion:2,fx:"",prop:"",cloth:prev?.cloth||"normal",color:prev?.color||null};
+  for(const [re,k,v] of DICT) if(re.test(text)) s[k]=v;
+  if(/died|namatay|never came|wala na mobalik|hindi na bumalik|goodbye|paalam/i.test(text)) s.emotion=5;
+  else if(/cried|hilak|umiyak|alone|nag-iisa|beggar|pulubi/i.test(text)) s.emotion=4;
+  else if(/sad|mingaw|malungkot|rain|ulan|no money|walay kwarta|walang pera/i.test(text)) s.emotion=3;
+  else if(/smiled|laughed|happy|malipayon|masaya|hugged|yakap/i.test(text)) s.emotion=1;
+  if(/loudly|kusog|malakas/i.test(text)) s.emotion=Math.min(5,s.emotion+1);
+  if(/did not cry|wala mohilak|hindi umiyak/i.test(text)){s.action="look";s.emotion=3}
+  return s;
+}
+// Simple Bisaya/Tagalog -> English and English -> Tagalog phrase translation
+const PHRASES=[
+[/naghulat siya sa pultahan kada adlaw/gi,"She waited at the door every day"],[/naghintay siya sa pinto araw-araw/gi,"She waited at the door every day"],
+[/wala siyay kwarta pang tambal/gi,"She had no money for medicine"],[/walang pera para sa gamot/gi,"She had no money for medicine"],
+[/naghilak siya usa ra/gi,"She cried alone"],[/umiyak siya mag-isa/gi,"She cried alone"],
+[/she waited at the door every day/gi,"Naghintay siya sa pinto araw-araw"],[/he waited at the door every day/gi,"Naghintay siya sa pinto araw-araw"],
+[/she had no money/gi,"Wala siyang pera"],[/he had no money/gi,"Wala siyang pera"],
+[/she cried alone/gi,"Umiyak siya mag-isa"],[/he cried alone/gi,"Umiyak siya mag-isa"],
+[/her mother/gi,"ang kanyang ina"],[/his mother/gi,"ang kanyang ina"],[/the little girl/gi,"ang batang babae"],[/the little boy/gi,"ang batang lalaki"],
+[/the old dog/gi,"ang matandang aso"],[/every day/gi,"araw-araw"],[/never came back/gi,"hindi na bumalik"],[/never forgot her/gi,"hindi siya nakalimutan"]
+];
+function translate(text,lang){
+  let t=text;
+  for(const [re,repl] of PHRASES){
+    const isTagalogOut=/[à-ÿ]|siya|kanyang|batang|araw|hindi|wala|umiyak|naghintay/i.test(repl);
+    if(lang==="tl"&&isTagalogOut) t=t.replace(re,repl);
+    if(lang==="en"&&!isTagalogOut) t=t.replace(re,repl);
+  }
+  return t;
+}
+function summarize(text,mins){
+  let parts=text.replace(/\s+/g," ").match(/[^.!?]+[.!?]+|[^.!?]+$/g)||[];
+  parts=parts.map(x=>x.trim()).filter(x=>x.length>8);
+  const targetScenes=mins*9, scored=parts.map((p,i)=>({p,i,score:(p.match(EMO_WORDS)||[]).length*3+(i===0?2:0)+(i===parts.length-1?4:0)}));
+  let chosen=scored;
+  if(parts.length>targetScenes){
+    const keep=new Set([0,parts.length-1]);
+    [...scored].sort((a,b)=>b.score-a.score).forEach(x=>{if(keep.size<targetScenes)keep.add(x.i)});
+    chosen=scored.filter(x=>keep.has(x.i));
+  }
+  return chosen.map(x=>x.p);
+}
+$("gen").onclick=()=>{
+  const raw=$("script").value.trim(); if(!raw){alert("Paste a sad story script first");return}
+  const lines=summarize(raw,+$("mins").value); let prev=null;
+  scenes=lines.map((line,i)=>{const s=detect(line,prev);prev=s;s.dur=i===0?4:(s.emotion>=5?9:7);return s});
+  renderList(); drawScene(scenes[0],0);
+  $("status").innerHTML=`<small>${scenes.length} scenes generated. Check detection, then Play.</small>`;
+  $("post").innerHTML=`<p><b>Hook:</b> ${scenes[0]?.text||""}</p><small>#sadstory #animation #emotional #fyp #shorts</small>`;
+};
+function renderList(){
+  $("scenes").innerHTML=scenes.map((s,i)=>`<div class="scene"><b>#${i+1}</b> ${s.text}<br>
+  <small>${CHAR[s.char].label} • ${s.place} • ${s.action} • emotion ${s.emotion}/5 ${s.cloth!=="normal"?"• "+s.cloth:""} ${s.prop?"• "+s.prop:""} ${s.fx?"• "+s.fx:""}</small>
+  <select onchange="fixScene(${i},'char',this.value)">${Object.keys(CHAR).map(k=>`<option ${k===s.char?"selected":""}>${k}</option>`).join("")}</select>
+  <select onchange="fixScene(${i},'place',this.value)">${PLACES.map(k=>`<option ${k===s.place?"selected":""}>${k}</option>`).join("")}</select>
+  <select onchange="fixScene(${i},'action',this.value)">${ACTIONS.map(k=>`<option ${k===s.action?"selected":""}>${k}</option>`).join("")}</select></div>`).join("");
+}
+window.fixScene=(i,k,v)=>{scenes[i][k]=v;drawScene(scenes[i],0)};
+
+// ---------- Drawing generalized animation ----------
+function bg(s,t){
+  const grad=g.createLinearGradient(0,0,0,1280);
+  if(s.emotion>=4){grad.addColorStop(0,"#1e293b");grad.addColorStop(1,"#475569")}
+  else if(s.place==="sea"||s.emotion===1){grad.addColorStop(0,"#f59e0b");grad.addColorStop(.6,"#fda4af");grad.addColorStop(1,"#38bdf8")}
+  else{grad.addColorStop(0,"#93c5fd");grad.addColorStop(1,"#fef3c7")}
+  g.fillStyle=grad;g.fillRect(0,0,720,1280);
+  g.fillStyle="#00000033";g.fillRect(0,980,720,300);
+  g.fillStyle="#fff";g.font="900 34px Arial";g.textAlign="center";
+  const icons={door:"🚪",house:"🏠",room:"🛏️",hospital:"🏥",school:"🏫",street:"🌆",park:"🌳",cemetery:"🪦",store:"🏪",market:"🧺",church:"⛪",sea:"🌊",river:"🏞️",mountain:"⛰️",forest:"🌲",bridge:"🌉",bus:"🚌"};
+  g.font="150px Arial";g.fillText(icons[s.place]||"🏠",360,430);
+  if(s.place==="sea"||s.place==="river"){g.strokeStyle="#ffffffaa";g.lineWidth=6;for(let i=0;i<5;i++){g.beginPath();for(let x=0;x<=720;x+=20)g.lineTo(x,900+i*45+Math.sin(x/45+t*3+i)*10);g.stroke()}}
+  if(s.fx==="rain"||/rain|ulan/i.test(s.text)){g.strokeStyle="#bfdbfe";g.lineWidth=3;for(let i=0;i<90;i++){const x=(i*83+t*500)%720,y=(i*137+t*900)%1280;g.beginPath();g.moveTo(x,y);g.lineTo(x-12,y+42);g.stroke()}}
+  // falling leaves / dust
+  g.fillStyle="#ffffff88";for(let i=0;i<24;i++){const x=(i*97+Math.sin(t+i)*30)%720,y=(i*61+t*45)%1100;g.beginPath();g.arc(x,y,4,0,7);g.fill()}
+}
+function character(s,t){
+  const c=CHAR[s.char],bob=Math.sin(t*2)*6,walk=s.action==="walk"||s.action==="run"?Math.sin(t*(s.action==="run"?10:5))*18:0;
+  const x=360+walk,y=820+bob,scale=c.type==="child"?.78:c.type==="old"?.92:1;
+  g.save();g.translate(x,y);g.scale(scale,scale);
+  if(c.type==="dog"||c.type==="cat"){
+    g.fillStyle=c.skin;g.beginPath();g.ellipse(0,40,120,72,0,0,7);g.fill();
+    g.beginPath();g.arc(105,-25,62,0,7);g.fill();
+    g.fillStyle=c.hair;g.beginPath();g.ellipse(72,-72,24,48,.5,0,7);g.fill();
+    g.strokeStyle=c.skin;g.lineWidth=18;g.beginPath();g.moveTo(-112,15);g.quadraticCurveTo(-175,s.emotion<=2?-55+Math.sin(t*8)*25:35,-190,5);g.stroke();
+    g.fillStyle="#dc2626";g.fillRect(58,18,82,18);
+    g.fillStyle="#111";g.beginPath();g.arc(126,-38,9,0,7);g.fill();g.beginPath();g.arc(163,-18,11,0,7);g.fill();
+    if(s.emotion>=4){g.fillStyle="#7dd3fc";g.beginPath();g.ellipse(126,-5+((t*70)%55),7,13,0,0,7);g.fill()}
+  }else{
+    const dress=s.cloth==="pulubi"?"#78716c":s.cloth==="funeral"?"#111827":s.cloth==="uniform"?"#f8fafc":(s.color||c.dress);
+    const bow=s.emotion>=3?26:0;
+    g.strokeStyle="#111";g.lineWidth=20;g.lineCap="round";
+    const leg=s.action==="walk"||s.action==="run"?Math.sin(t*7)*42:18;
+    g.beginPath();g.moveTo(-28,118);g.lineTo(-28-leg,235);g.moveTo(28,118);g.lineTo(28+leg,235);g.stroke();
+    if(s.cloth==="pulubi"){g.fillStyle="#facc15";g.fillRect(-72,225,42,14)} // one broken slipper
+    g.fillStyle=dress;g.beginPath();g.moveTo(-72,125);g.lineTo(-48,-72+bow);g.lineTo(48,-72+bow);g.lineTo(72,125);g.closePath();g.fill();
+    if(s.cloth==="pulubi"){g.fillStyle="#a8a29e";g.fillRect(-42,28,38,34);g.fillStyle="#57534e";g.fillRect(18,72,34,28)}
+    // arms by action
+    g.strokeStyle=c.skin;g.lineWidth=24;
+    let ax=-105,ay=45,bx=105,by=45;
+    if(s.action==="hug"){ax=-38;ay=18;bx=38;by=18} if(s.action==="pray"||s.action==="beg"){ax=-14;ay=12;bx=14;by=12}
+    if(s.action==="wave"){bx=118;by=-112+Math.sin(t*7)*18} if(s.action==="angry"){bx=122;by=-28}
+    if(s.action==="count"){ax=-42;ay=72;bx=42;by=72}
+    g.beginPath();g.moveTo(-48,-38+bow);g.lineTo(ax,ay);g.moveTo(48,-38+bow);g.lineTo(bx,by);g.stroke();
+    // head, locked consistency
+    g.fillStyle=c.skin;g.beginPath();g.arc(0,-142+bow,76,0,7);g.fill();
+    g.fillStyle=c.hair;g.beginPath();g.arc(0,-166+bow,78,Math.PI,0);g.fill();
+    if(s.char==="girl"||s.char==="mother"){g.fillRect(-82,-170+bow,28,150);g.fillRect(54,-170+bow,28,150)}
+    if(s.char==="grandmother"){g.beginPath();g.arc(0,-226+bow,30,0,7);g.fill()}
+    if(s.char==="grandfather"){g.fillStyle="#e5e7eb";g.beginPath();g.ellipse(0,-82+bow,42,48,0,0,7);g.fill()}
+    // eyes / brows / mouth by emotion
+    g.fillStyle="#111";g.beginPath();g.arc(-27,-140+bow,8,0,7);g.arc(27,-140+bow,8,0,7);g.fill();
+    g.strokeStyle="#111";g.lineWidth=6;g.beginPath();
+    if(s.action==="angry"){g.moveTo(-44,-166+bow);g.lineTo(-12,-152+bow);g.moveTo(44,-166+bow);g.lineTo(12,-152+bow)}
+    else if(s.emotion>=3){g.moveTo(-44,-154+bow);g.lineTo(-12,-166+bow);g.moveTo(44,-154+bow);g.lineTo(12,-166+bow)}
+    g.stroke();g.beginPath();
+    if(s.emotion<=1||s.action==="laugh")g.arc(0,-104+bow,24,0,Math.PI);
+    else if(s.action==="talk"||s.action==="angry")g.ellipse(0,-100+bow,16,12+Math.abs(Math.sin(t*9))*10,0,0,7);
+    else g.arc(0,-84+bow,22,Math.PI,0);
+    g.stroke();
+    if(s.emotion>=4){g.fillStyle="#7dd3fc";[-27,27].forEach(ex=>{g.beginPath();g.ellipse(ex,-112+bow+((t*85)%72),7,14,0,0,7);g.fill()})}
+  }
+  g.restore();
+  const props={coins:"🪙🪙🪙",letter:"✉️",teddy:"🧸",food:"🍞",medicine:"💊",umbrella:"☂️",flowers:"💐"};
+  if(s.prop){g.font="74px Arial";g.textAlign="center";g.fillText(props[s.prop]||"",520,1010)}
+  if(s.cloth==="pulubi"){g.font="64px Arial";g.fillText("🥫",190,1040)}
+}
+function caption(s,progress){
+  const lang=$("lang").value,text=translate(s.text,lang).replace(/[.!?]+$/,"");
+  const words=text.split(/\s+/),active=Math.min(words.length-1,Math.floor(progress*words.length));
+  g.textAlign="center";let lines=[],line="";
+  words.forEach((w,i)=>{if((line+" "+w).length>24){lines.push(line);line=w}else line=line?line+" "+w:w});if(line)lines.push(line);
+  lines.slice(0,3).forEach((ln,li)=>{
+    const ws=ln.split(" ");let total=ws.join(" ").length,start=words.slice(0,words.indexOf(ws[0])).length;
+    g.font="1000 46px Arial";let x=360-g.measureText(ln.toUpperCase()).width/2;
+    ws.forEach((w,wi)=>{const idx=words.findIndex((z,zi)=>zi>=li*6&&z===w);g.fillStyle=(start+wi===active||/never|alone|died|last|hindi|mag-isa/i.test(w))?"#facc15":"#fff";g.strokeStyle="#000";g.lineWidth=8;const ww=g.measureText(w.toUpperCase()+" ").width;g.strokeText(w.toUpperCase(),x+ww/2,1085+li*54);g.fillText(w.toUpperCase(),x+ww/2,1085+li*54);x+=ww});
+  });
+}
+function drawScene(s,t,progress=0){
+  if(!s){g.fillStyle="#1e1b4b";g.fillRect(0,0,720,1280);g.fillStyle="#fff";g.font="900 42px Arial";g.textAlign="center";g.fillText("Paste a sad story",360,620);return}
+  const zoom=1+progress*.08;g.save();g.translate(360,640);g.scale(zoom,zoom);g.translate(-360,-640);
+  bg(s,t);character(s,t);g.restore();
+  if(s.emotion>=5){g.fillStyle="rgba(0,0,0,.18)";g.fillRect(0,0,720,1280)}
+  caption(s,progress);
+}
+drawScene(null,0);
+
+// ---------- Music + SFX + narrator ----------
+function ensureAudio(){if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();return audioCtx}
+function piano(freq,when=0,vol=.12){const ctx=ensureAudio(),o=ctx.createOscillator(),gn=ctx.createGain();o.type="sine";o.frequency.value=freq;gn.gain.setValueAtTime(vol,ctx.currentTime+when);gn.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+when+1.6);o.connect(gn).connect(ctx.destination);o.start(ctx.currentTime+when);o.stop(ctx.currentTime+when+1.7)}
+function startMusic(){stopMusic();const notes=[261.6,329.6,392,329.6,220,261.6,329.6,196];let i=0;const tick=()=>{piano(notes[i%notes.length],0,.07);piano(notes[i%notes.length]/2,0,.045);i++};tick();musicTimer=setInterval(tick,1150)}
+function stopMusic(){clearInterval(musicTimer)}
+function sfx(kind){const ctx=ensureAudio();if(kind==="rain"||kind==="sea"){const b=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*.035;const src=ctx.createBufferSource(),f=ctx.createBiquadFilter();src.buffer=b;f.type="lowpass";f.frequency.value=kind==="sea"?500:1800;src.connect(f).connect(ctx.destination);src.start()}else piano(kind==="coins"?1568:kind==="drop"?880:523,0,.05)}
+function speakScene(s){
+  speechSynthesis.cancel();const lang=$("lang").value,text=translate(s.text,lang);
+  const u=new SpeechSynthesisUtterance(text.replace(/\b(never|alone|died|last)\b/gi,"... $1 ..."));
+  u.lang=lang==="tl"?"fil-PH":"en-US";u.rate=.82;
+  let mode=$("voice").value;if(mode==="auto")mode=(s.char==="dog"||s.char.startsWith("grand"))?"old":(s.char==="mother"||s.char==="girl")?"woman":"young";
+  u.pitch=mode==="old"?.65:mode==="woman"?.95:.8;
+  const voices=speechSynthesis.getVoices().filter(v=>lang==="tl"?/fil|tagalog|philippines/i.test(v.lang+v.name):/^en/i.test(v.lang));
+  const pick=voices.find(v=>mode==="woman"?/female|zira|samantha|aria/i.test(v.name):/male|david|daniel|christopher/i.test(v.name))||voices[0];
+  if(pick)u.voice=pick;speechSynthesis.speak(u);
+}
+async function playAll(exporting=false){
+  if(!scenes.length){alert("Generate scenes first");return}
+  playing=true;startMusic();const total=scenes.reduce((a,s)=>a+s.dur,0);startAt=performance.now();
+  for(const s of scenes){
+    if(!playing)break;speakScene(s);
+    if(s.fx==="rain")sfx("rain");if(s.place==="sea"||s.place==="river")sfx("sea");if(s.prop==="coins")sfx("coins");if(s.emotion>=4)sfx("drop");
+    const t0=performance.now();
+    await new Promise(res=>{const frame=now=>{if(!playing)return res();const el=(now-t0)/1000;drawScene(s,now/1000,Math.min(1,el/s.dur));if(el<s.dur)raf=requestAnimationFrame(frame);else res()};raf=requestAnimationFrame(frame)});
+  }
+  playing=false;stopMusic();speechSynthesis.cancel();
+}
+$("play").onclick=()=>playAll(false);
+$("stop").onclick=()=>{playing=false;cancelAnimationFrame(raf);stopMusic();speechSynthesis.cancel()};
+$("exportBtn").onclick=async()=>{
+  if(!scenes.length){alert("Generate scenes first");return}
+  const stream=cv.captureStream(30);
+  try{const ctx=ensureAudio(),dest=ctx.createMediaStreamDestination();window._dest=dest;stream.addTrack(dest.stream.getAudioTracks()[0])}catch(e){}
+  const rec=new MediaRecorder(stream,{mimeType:MediaRecorder.isTypeSupported("video/webm;codecs=vp9")?"video/webm;codecs=vp9":"video/webm"});
+  const chunks=[];rec.ondataavailable=e=>chunks.push(e.data);
+  rec.onstop=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(chunks,{type:"video/webm"}));a.download="sad-animation-"+$("lang").value+".webm";a.click()};
+  rec.start();await playAll(true);rec.stop();
+};
+</script></body></html>

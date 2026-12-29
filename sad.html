@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sad Animation Bot v4</title>
+<title>Sad Animation Bot v5</title>
 <style>
 *{box-sizing:border-box;font-family:Inter,system-ui,Arial}body{margin:0;background:#0b0618;color:#fff}
 header{padding:16px 20px;background:linear-gradient(90deg,#312e81,#7c3aed,#db2777)}h1{margin:0;font-size:23px}
@@ -11,8 +11,8 @@ select,input{width:100%;padding:10px;margin:6px 0;border-radius:10px;background:
 button{width:100%;padding:12px;margin-top:9px;border:0;border-radius:12px;font-weight:900;color:#fff;background:linear-gradient(90deg,#7c3aed,#db2777);cursor:pointer}
 button.alt{background:#312e81}canvas{width:100%;max-width:380px;aspect-ratio:9/16;background:#111;border-radius:18px;display:block;margin:auto}
 .scene{border:1px solid #ffffff22;border-radius:12px;padding:10px;margin:8px 0;font-size:13px}.scene b{color:#facc15}small{color:#cbd5e1}
-</style></head><body>
-<header><h1>😭 Sad Animation Bot v4</h1><small>Paste script → summarize → detect → animation → English / Tagalog narrator</small></header>
+</style><script src="https://js.puter.com/v2/"></script></head><body>
+<header><h1>😭 Sad Animation Bot v5</h1><small>Paste script → summarize → detect → animation → English / Tagalog narrator</small></header>
 <main>
 <section class="card"><h3>1. Paste sad story script</h3>
 <textarea id="script" placeholder="Paste English, Tagalog, or Bisaya sad story here..."></textarea>
@@ -252,20 +252,17 @@ function startMusic(){stopMusic();const notes=[261.6,329.6,392,329.6,220,261.6,3
 function stopMusic(){clearInterval(musicTimer)}
 function sfx(kind){const ctx=ensureAudio();if(kind==="rain"||kind==="sea"){const b=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*.035;const src=ctx.createBufferSource(),f=ctx.createBiquadFilter();src.buffer=b;f.type="lowpass";f.frequency.value=kind==="sea"?500:1800;src.connect(f).connect(ctx.destination);src.start()}else piano(kind==="coins"?1568:kind==="drop"?880:523,0,.05)}
 let narratorAudio=null;
-function speakScene(s){
+async function speakScene(s){
   const lang=$("lang").value,text=sceneText(s,lang);
-  const tl=lang==="tl"?"tl":"en";
-  const url="https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl="+tl+"&q="+encodeURIComponent(text.slice(0,190));
+  $("status").innerHTML=`<small>Loading narrator (${lang==="tl"?"Tagalog":"English"})…</small>`;
   try{
     if(narratorAudio){narratorAudio.pause();narratorAudio=null}
-    narratorAudio=new Audio(url);narratorAudio.volume=1;
-    narratorAudio.play().then(()=>{
-      $("status").innerHTML=`<small>Narrator playing (${lang==="tl"?"Tagalog":"English"}): ${text}</small>`;
-    }).catch(err=>{
-      $("status").innerHTML=`<small>Online narrator blocked, trying browser voice…</small>`;
-      if("speechSynthesis" in window){const u=new SpeechSynthesisUtterance(text);u.lang=lang==="tl"?"fil-PH":"en-US";u.rate=.85;speechSynthesis.cancel();speechSynthesis.speak(u)}
-    });
-  }catch(e){}
+    const audio=await puter.ai.txt2speech(text,{language:lang==="tl"?"tl-PH":"en-US",engine:"neural"});
+    narratorAudio=audio;audio.volume=1;await audio.play();
+    $("status").innerHTML=`<small>Narrator playing: ${text}</small>`;
+  }catch(err){
+    $("status").innerHTML=`<small>Narrator error: ${err?.message||err}. Sulayi Chrome, shields down.</small>`;
+  }
 }
 async function playAll(exporting=false){
   if(!scenes.length){alert("Generate scenes first");return}

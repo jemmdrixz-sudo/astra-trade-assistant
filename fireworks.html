@@ -9,8 +9,9 @@ button{background:linear-gradient(135deg,#f59e0b,#ef4444);color:white;border:0;b
 button:active{transform:scale(.96)}p{margin:10px 0 0;text-shadow:0 2px 10px #000;font-weight:700}
 </style></head><body>
 <canvas id="c"></canvas>
-<div id="ui"><button id="btn">🔥 SENDIHAN</button><p>Click sendihan, kamot lighter dagkot, boto babaw</p></div>
+<div id="ui"><button id="btn">🔥 LIGHT THE ROCKET</button><p>Click the rocket, the hand lights it, then it explodes above</p></div>
 <script>
 const cv=document.getElementById('c'),x=cv.getContext('2d');let W,H,parts=[],rocket=null,hand=0,state='idle',t=0;
 function rs(){W=cv.width=innerWidth;H=cv.height=innerHeight}addEventListener('resize',rs);rs();
-const stars=Array.from({length:180},()=>({x:Math.random(),y:Math.random()*.
+const stars=Array.from({length:180},()=>({x:Math.random(),y:Math.random()*.75,r:Math.random()*1.8+.3,a:Math.random()}));
+function burst(cx,cy){const cols=['#fbbf24','#ef4444','#22c55e','#38b

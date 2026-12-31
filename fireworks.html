@@ -1,17 +1,32 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Happy New Year Everyone</title>
-<style>body{margin:0;overflow:hidden;background:#020617 url('fireworks-bg.jpg') center/cover no-repeat;font-family:Arial;color:#fff}canvas{position:fixed;inset:0}#ui{position:fixed;bottom:25px;right:20px;text-align:center;z-index:5}button{background:linear-gradient(135deg,#f59e0b,#ef4444);color:#fff;border:0;border-radius:999px;padding:16px 30px;font-size:19px;font-weight:900;cursor:pointer;box-shadow:0 0 35px #f59e0baa}p{font-weight:700;text-shadow:0 2px 8px #000}</style></head>
-<body><canvas id="c"></canvas><div id="ui"><button id="b">🔥 LIGHT THE ROCKET</button><p>Click, spark, explode above</p></div>
+<!doctype html>
+<html><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Happy New Year Everyone</title>
+<style>
+body{margin:0;overflow:hidden;background:#020617;
+background-image:url('https://images.unsplash.com/photo-1492684223066-81342ee5ff30?q=80&w=1400&auto=format&fit=crop');
+background-size:cover;background-position:center;
+font-family:Arial;color:#fff}
+canvas{position:fixed;inset:0;z-index:2}
+#scene{position:fixed;bottom:70px;left:50%;
+transform:translateX(-50%);font-size:92px;z-index:3;
+text-shadow:0 8px 25px #000;white-space:nowrap}
+#ui{position:fixed;bottom:22px;right:20px;
+text-align:center;z-index:5}
+button{background:linear-gradient(135deg,#f59e0b,#ef4444);
+color:#fff;border:0;border-radius:999px;
+padding:16px 30px;font-size:19px;font-weight:900;cursor:pointer}
+p{font-weight:700;text-shadow:0 2px 8px #000}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="scene">🧨🖐️🔥</div>
+<div id="ui">
+<button id="b">🔥 LIGHT THE ROCKET</button>
+<p>Click, spark, explode above</p>
+</div>
 <script>
-var cv=document.getElementById('c'),x=cv.getContext('2d'),W,H,P=[],R=null,S='idle';
-function rs(){W=cv.width=innerWidth;H=cv.height=innerHeight}addEventListener('resize',rs);rs();
-function burst(a,b){var C=['#fbbf24','#ef4444','#22c55e','#38bdf8','#e879f9','#fff'];for(var i=0;i<260;i++){var q=Math.random()*6.28,s=Math.random()*7+2;P.push({x:a,y:b,vx:Math.cos(q)*s,vy:Math.sin(q)*s,l:115,c:C[i%6],r:2.6})}}
-function text(){var o=document.createElement('canvas');o.width=1100;o.height=240;var g=o.getContext('2d');g.fillStyle='#fff';g.textAlign='center';g.font='900 86px Arial';g.fillText('Happy New Year',550,95);g.fillText('Everyone',550,200);var d=g.getImageData(0,0,1100,240).data,k=Math.min(W/1150,1);for(var j=0;j<240;j+=5)for(var i=0;i<1100;i+=5)if(d[(j*1100+i)*4+3]>120){var tx=W/2+(i-550)*k,ty=H*.16+(j-70)*k;P.push({x:W/2,y:H*.3,vx:(tx-W/2)/50,vy:(ty-H*.3)/50,tx:tx,ty:ty,l:240,c:'#fde68a',r:2.3,t:1})}}
-function loop(){x.clearRect(0,0,W,H);
-if(S=='light')for(var i=0;i<25;i++){x.fillStyle=['#fff','#fbbf24','#f97316'][i%3];x.beginPath();x.arc(W*.48+(Math.random()-.5)*45,H*.71+(Math.random()-.5)*45,3,0,7);x.fill()}
-if(R){R.y+=R.v;R.v-=.12;P.push({x:R.x,y:R.y+42,vx:(Math.random()-.5)*2,vy:3,l:45,c:'#fbbf24',r:3});x.fillStyle='#dc2626';x.fillRect(R.x-8,R.y-50,16,100);x.fillStyle='#f59e0b';x.beginPath();x.moveTo(R.x-8,R.y-50);x.lineTo(R.x,R.y-78);x.lineTo(R.x+8,R.y-50);x.fill();
-if(R.y<H*.3){burst(R.x,R.y);text();R=null;S='done';setTimeout(function(){S='idle'},7500)}}
-P=P.filter(function(p){return p.l>0});P.forEach(function(p){p.l--;if(p.t&&p.l<185){p.x+=(p.tx-p.x)*.08;p.y+=(p.ty-p.y)*.08}else{p.x+=p.vx;p.y+=p.vy;p.vy+=.035}x.globalAlpha=Math.min(1,p.l/55);x.fillStyle=p.c;x.shadowColor=p.c;x.shadowBlur=14;x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill();x.shadowBlur=0});x.globalAlpha=1;requestAnimationFrame(loop)}
-loop();
-document.getElementById('b').onclick=function(){if(S!='idle')return;S='light';setTimeout(function(){S='fly';R={x:W*.51,y:H*.68,v:-12}},1400)};
-setInterval(function(){if(S=='done')burst(Math.random()*W,H*(.15+Math.random()*.25))},900);
-</script></body></html>
+var cv=document.getElementById('c');
+var x=cv.getContext('2d'),W,H,P=[],R=null,S='idle';
+function rs(){W=cv.width=innerWidth;H=cv.height=innerHeight}
+addEventListener('resize',rs);rs();
